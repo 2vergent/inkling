@@ -1,0 +1,68 @@
+import { conceptKey, DEPTHS, type ConceptRef } from "./catalogue";
+import { percent } from "./percent";
+import type { Frame } from "./think";
+import { WORD_STAGE } from "./timeline";
+
+interface Props {
+  frame: Frame;
+  stage: number;
+  onHover: (concept: ConceptRef | null) => void;
+  onOpen: (concept: ConceptRef) => void;
+}
+
+/** The path from the first layers down to the word, revealed in step with the 3D view. */
+export function NowPanel({ frame, stage, onHover, onOpen }: Props) {
+  const reading = frame.phase === "reading";
+  const landed = reading || stage >= WORD_STAGE;
+  return (
+    <>
+      <h2>{reading ? "Reading this word" : landed ? "How it chose this word" : "Choosing the next word…"}</h2>
+      <ol className="path">
+        {DEPTHS.map((depth, i) => (
+          <li key={depth.layer} className={i <= stage ? "" : "waiting"} style={{ color: depth.color }}>
+            <h3>
+              {depth.name} <small>layer {depth.layer}</small>
+            </h3>
+            {i <= stage &&
+              frame.concepts
+                .filter((concept) => concept.layer === depth.layer)
+                .map((concept) => (
+                  <button
+                    key={conceptKey(concept)}
+                    className="concept"
+                    title={`${percent(concept.intensity)} of its strongest`}
+                    onPointerEnter={() => onHover(concept)}
+                    onPointerLeave={() => onHover(null)}
+                    onFocus={() => onHover(concept)}
+                    onBlur={() => onHover(null)}
+                    onClick={() => onOpen(concept)}
+                  >
+                    <span>{concept.label}</span>
+                    <span className="bar" style={{ width: percent(concept.intensity) }} />
+                  </button>
+                ))}
+          </li>
+        ))}
+        <li className={`now ${frame.phase} ${landed ? "" : "waiting"}`}>
+          <p>{landed ? frame.text.trim() : "?"}</p>
+          {!reading && landed && (
+            <>
+              <h3>Words it considered</h3>
+              <ul className="guesses">
+                {frame.guesses.map((guess, i) => (
+                  <li key={i}>
+                    <span>{guess.text.trim() || "␣"}</span>
+                    <span className="track">
+                      <span className="bar" style={{ width: percent(guess.probability) }} />
+                    </span>
+                    <span>{guess.probability < 0.01 ? "<1%" : percent(guess.probability)}</span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </li>
+      </ol>
+    </>
+  );
+}
