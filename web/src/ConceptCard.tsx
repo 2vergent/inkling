@@ -1,0 +1,153 @@
+import { useEffect, useState } from "react";
+import { conceptKey, depthName, type Concept, type ConceptRef } from "./catalogue";
+import { loadConceptDetails, type ConceptDetails, type Frame, type Link } from "./think";
+import { Icon } from "./Icon";
+
+export interface Change {
+  name: string;
+  level: number;
+}
+
+const CHANGES: Change[] = [
+  { name: "Off", level: 0 },
+  { name: "Boost", level: 2 },
+  { name: "Overload", level: 3 },
+];
+
+interface Props {
+  concept: Concept;
+  regionName: string;
+  frame: Frame | undefined;
+  /** Changing a concept replays a question, so one must have been asked. */
+  canChange: boolean;
+  onClose: () => void;
+  onOpen: (concept: ConceptRef) => void;
+  onChange: (concept: Concept, change: Change) => void;
+}
+
+/** What is inside one dot: the text that wakes it, what it promotes and what it is wired to. */
+export function ConceptCard({ concept, regionName, frame, canChange, onClose, onOpen, onChange }: Props) {
+  const [details, setDetails] = useState<ConceptDetails | null>(null);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setDetails(null);
+    setError("");
+    loadConceptDetails(concept, controller.signal).then(setDetails, (cause: Error) => {
+      if (!controller.signal.aborted) setError(cause.message);
+    });
+    return () => controller.abort();
+  }, [concept]);
+
+  return (
+    <section className="card" aria-label={`Inside the concept ${concept.label}`}>
+      <button className="icon-button close" aria-label="Close" onClick={onClose}>
+        <Icon name="close" />
+      </button>
+      <h2 className="card-title">{concept.label}</h2>
+      <p className="hint">
+        {depthName(concept.layer)} (layer {concept.layer}) · {regionName}
+      </p>
+
+      <h3>What wakes this up</h3>
+      {error && <p role="alert">{error}</p>}
+      {!details && !error && <p className="hint pulse">Loading examples…</p>}
+      {details?.examples.map((example, i) => (
+        <blockquote key={i}>
+          …{example.before}
+          <mark>{example.peak}</mark>
+          {example.after}…
+        </blockquote>
+      ))}
+
+      {details && details.promotes.length > 0 && (
+        <>
+          <h3>Words it pushes toward</h3>
+          <p className="chips">
+            {details.promotes.map((word, i) => (
+              <span key={i}>{word.trim() || "␣"}</span>
+            ))}
+          </p>
+        </>
+      )}
+
+      {frame && <Wiring concept={concept} frame={frame} onOpen={onOpen} />}
+
+      <h3>Change it</h3>
+      <p className="hint">
+        {canChange
+          ? "Answers the same question again. You can ask a new one first."
+          : "Ask a question first, then turn this up or down and compare the answers."}
+      </p>
+      {canChange && (
+        <div className="changes">
+          {CHANGES.map((change) => (
+            <button key={change.name} onClick={() => onChange(concept, change)}>
+              {change.name}
+            </button>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+type WiringProps = Pick<Props, "concept" | "onOpen"> & { frame: Frame };
+
+function Wiring({ concept, frame, onOpen }: WiringProps) {
+  const key = conceptKey(concept);
+  const isMain = frame.concepts.some((active) => conceptKey(active) === key);
+  const active = [...frame.concepts, ...frame.also_active];
+  if (!active.some((other) => conceptKey(other) === key)) {
+    return (
+      <>
+        <h3>Wired to</h3>
+        <p className="hint">
+          This wasn't active for the current word, so it had no links to measure.
+        </p>
+      </>
+    );
+  }
+  const labels = new Map(active.map((other) => [conceptKey(other), other.label]));
+  const nameOf = (end: Link["target"]) => {
+    if (!end) return <span>the word “{frame.text.trim()}”</span>;
+    const [layer, index] = end;
+    return (
+      <button className="link" onClick={() => onOpen({ layer, index })}>
+        {labels.get(end.join(":"))}
+      </button>
+    );
+  };
+  const strongest = (a: Link, b: Link) => Math.abs(b.effect) - Math.abs(a.effect);
+  const links = isMain ? frame.links : frame.side_links;
+  const into = links.filter((link) => link.target?.join(":") === key).sort(strongest);
+  const outOf = links.filter((link) => link.source.join(":") === key).sort(strongest);
+  return (
+    <>
+      <h3>Wired to, at “{frame.text.trim()}”</h3>
+      {into.length + outOf.length === 0 && <p className="hint">No measurable links at this word.</p>}
+      <ul className="wiring">
+        {into.map((link) => (
+          <li key={link.source.join(":")}>
+            <span aria-hidden="true">←</span> {nameOf(link.source)} <Effect value={link.effect} />
+          </li>
+        ))}
+        {outOf.map((link) => (
+          <li key={link.target?.join(":") ?? "word"}>
+            <span aria-hidden="true">→</span> {nameOf(link.target)} <Effect value={link.effect} />
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+function Effect({ value }: { value: number }) {
+  const percent = `${Math.round(Math.abs(value) * 100)}%`;
+  return value < 0 ? (
+    <b className="against">holds back {percent}</b>
+  ) : (
+    <b>feeds {percent}</b>
+  );
+}
