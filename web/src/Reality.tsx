@@ -1,0 +1,37 @@
+import { useRef } from "react";
+import { Icon } from "./Icon";
+
+export function Reality() {
+  const dialog = useRef<HTMLDialogElement>(null);
+  return (
+    <>
+      <button className="quiet" aria-label="How it works" onClick={() => dialog.current?.showModal()}>
+        <Icon name="help" /> <span className="wide-only">How it works</span>
+      </button>
+      {/* Escape closes the dialog and must not also zoom the network out. */}
+      <dialog ref={dialog} aria-labelledby="reality-title" onKeyDown={(event) => event.stopPropagation()}>
+        <button className="icon-button close" aria-label="Close" onClick={() => dialog.current?.close()}>
+          <Icon name="close" />
+        </button>
+        <h2 id="reality-title" className="card-title">What's really happening?</h2>
+        <p>
+          This is a real model, Gemma 3 270M, running live and slowed down so you can follow it. It has
+          no brain or cells: it is 18 layers of arithmetic that repeatedly guess the next piece of a
+          word.
+        </p>
+        <p>
+          Each dot is a pattern that researchers extracted from four of those layers. Dots are grouped
+          by what their labels mean, not by where they sit in the model. The model doesn't store text
+          in them; the examples are passages that make a pattern fire.
+        </p>
+        <p>
+          Lines are measured. We switch one concept off, rerun that word and see how much the other
+          weakens. Thicker means a bigger effect, and red means it was holding the other back. The
+          main concepts show all their links to each other. Every other active one shows only its
+          strongest, as a hairline, so the picture is real but incomplete.
+        </p>
+        <p>Labels were written by another AI, and some are wrong.</p>
+      </dialog>
+    </>
+  );
+}
