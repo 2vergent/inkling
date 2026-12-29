@@ -13,6 +13,15 @@ export interface Link {
   effect: number;
 }
 
+/** A question word that an answer word depended on. */
+export interface Leaning {
+  /** Position among the question's words. */
+  word: number;
+  text: string;
+  /** Share of the answer word's probability lost when this word is hidden. */
+  effect: number;
+}
+
 /** One word piece being read or written, with the concepts and links behind it. */
 export interface Frame {
   phase: "reading" | "answering";
@@ -23,6 +32,10 @@ export interface Frame {
   /** Everything else that was active, with the strongest link of each. */
   also_active: ActiveConcept[];
   side_links: Link[];
+  /** While reading, which question word this piece belongs to; null for punctuation. */
+  question_word: number | null;
+  /** While answering, every question word with a measurable effect, in question order. */
+  leaned_on: Leaning[];
 }
 
 export interface Steering extends ConceptRef {

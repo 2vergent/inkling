@@ -17,6 +17,8 @@ const answering = (changes: Partial<Frame>): Frame => ({
   links: [],
   also_active: [],
   side_links: [],
+  question_word: null,
+  leaned_on: [],
   ...changes,
 });
 

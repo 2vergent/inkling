@@ -117,6 +117,56 @@ def test_the_end_says_whether_the_model_stopped_or_hit_the_limit(client, monkeyp
     assert sum(event.get("phase") == "answering" for event in events) == 3
 
 
+def answer_word(frames, word):
+    return next(f for f in frames if f["phase"] == "answering" and f["text"].strip() == word)
+
+
+def effects_of(frame):
+    return {leaning["text"]: leaning["effect"] for leaning in frame["leaned_on"]}
+
+
+def test_answer_words_name_the_question_words_they_depended_on(client, monkeypatch):
+    monkeypatch.setattr(server, "MAX_ANSWER_TOKENS", 8)
+    story = effects_of(answer_word(ask(client, "Write a short story about a dog who finds a key."), "Barn"))
+    assert max(story, key=story.get) == "dog"
+    sky = effects_of(answer_word(ask(client, "Why is the sky blue?"), "because"))
+    assert max(sky, key=sky.get) == "Why"
+
+
+def test_question_pieces_say_which_word_they_belong_to(france):
+    reading = [(f["text"].strip(), f["question_word"]) for f in france if f["phase"] == "reading"]
+    assert reading == [("What", 0), ("is", 1), ("the", 2), ("capital", 3), ("of", 4), ("France", 5), ("?", None)]
+
+
+@torch.inference_mode()
+def test_looking_back_leaves_the_answer_alone_and_matches_a_full_rerun(client, france):
+    """The runs advance on a cache; one uncached pass over the whole text is the obvious way."""
+    brain = client.app.state.brain
+    ids = encode_prompt(brain.tokenizer, "What is the capital of France?")
+    full = brain.model.generate(ids, max_new_tokens=40, do_sample=False)
+    written = brain.tokenizer.decode(full[0, ids.shape[1] :], skip_special_tokens=True)
+    assert text(france, "answering") == written
+
+    answering = [frame for frame in france if frame["phase"] == "answering"]
+    step = next(i for i, frame in enumerate(answering) if "capital" in effects_of(frame))
+    upto = full[:, : ids.shape[1] + step]
+    chosen = full[0, ids.shape[1] + step]
+    visible = torch.ones_like(upto)
+    visible[0, ids[0].tolist().index(brain.tokenizer.encode(" capital", add_special_tokens=False)[0])] = 0
+    positions = torch.arange(upto.shape[1])[None]
+    seen = brain.model(upto).logits[0, -1].softmax(-1)[chosen]
+    hidden = brain.model(upto, attention_mask=visible, position_ids=positions).logits[0, -1].softmax(-1)[chosen]
+    assert float(1 - hidden / seen) == pytest.approx(effects_of(answering[step])["capital"], abs=0.02)
+
+
+def test_a_boosted_answer_and_a_question_without_words_can_look_back_too(client, monkeypatch):
+    monkeypatch.setattr(server, "MAX_ANSWER_TOKENS", 5)
+    boosted = ask(client, "What should I do this weekend?", {**FRANCE_AND_PARIS, "level": 2})
+    assert any(frame["leaned_on"] for frame in boosted)
+    wordless = ask(client, "?!")
+    assert [frame["leaned_on"] for frame in wordless] == [[]] * len(wordless)
+
+
 def test_bad_requests_are_refused(client):
     unknown = {"prompt": "Hi", "steering": {"layer": 5, "index": 999999, "level": 1}}
     assert client.post("/api/think", json=unknown).status_code == 404

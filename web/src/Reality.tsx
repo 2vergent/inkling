@@ -30,6 +30,12 @@ export function Reality() {
           main concepts show all their links to each other. Every other active one shows only its
           strongest, as a hairline, so the picture is real but incomplete.
         </p>
+        <p>
+          Question words glow by how much an answer word depended on them. We hide one question word
+          from the start, replay the answer and see how much less likely the same word becomes. This
+          leaves out the words the model has already written. If two question words carry the same
+          clue, hiding just one can make both look unimportant.
+        </p>
         <p>Labels were written by another AI, and some are wrong.</p>
       </dialog>
     </>

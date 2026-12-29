@@ -23,6 +23,10 @@ class ConceptDictionary:
         strength = hidden @ self.w_enc + self.b_enc
         return strength * (strength > self.threshold)
 
+    def encode_one(self, hidden: torch.Tensor, index: int) -> torch.Tensor:
+        strength = hidden @ self.w_enc[:, index] + self.b_enc[index]
+        return strength * (strength > self.threshold[index])
+
     def decode(self, activations: torch.Tensor) -> torch.Tensor:
         return activations @ self.w_dec + self.b_dec
 
@@ -77,5 +81,6 @@ def steering_nudge(
     dictionary: ConceptDictionary, hidden: torch.Tensor, index: int, target: float
 ) -> torch.Tensor:
     """Change needed so concept `index` sits at `target` on every token in `hidden`."""
-    current = dictionary.encode(hidden)[..., index]
+    # Not `encode`: look-back steers whole questions times their word count, 16k concepts each.
+    current = dictionary.encode_one(hidden, index)
     return (target - current).unsqueeze(-1) * dictionary.w_dec[index]

@@ -10,6 +10,7 @@ import torch
 from brain.concepts import ActiveConcept, ConceptDictionary, ConceptInfo, active_concepts, distinct_labels
 from brain.layer_taps import LayerTaps, Nudge
 from brain.links import Effects, Link, choose_story, links_between, relative_loss, strongest_links
+from brain.look_back import Leaning, LookBack, question_words
 
 # Only strong concepts can be main ones, however large a faint one's effect.
 CONTENDERS_PER_LAYER = 6
@@ -42,6 +43,10 @@ class Frame:
     # Everything else that was active, with the strongest link of each.
     also_active: list[ActiveConcept]
     side_links: list[Link]
+    # While reading, which question word this piece belongs to; None for punctuation.
+    question_word: int | None
+    # While answering, the question words this one depended on.
+    leaned_on: list[Leaning]
 
 
 def encode_prompt(tokenizer, prompt: str) -> torch.Tensor:
@@ -84,19 +89,25 @@ class Brain:
         """
         ids = encode_prompt(self.tokenizer, prompt)
         start, end = question_span(self.tokenizer, ids[0].tolist())
+        question = _PiecewiseText(self.tokenizer)
+        pieces = [question.add(token) for token in ids[0, start:end].tolist()]
+        words = question_words(pieces)
         with LayerTaps(self.model, self.dictionaries, self._nudge_for(steering)) as taps:
             if steering:
                 cache = self._advance(ids[:, :-1], None).past_key_values
             else:
                 cache = self._advance(ids[:, :start], None).past_key_values
-                question = _PiecewiseText(self.tokenizer)
-                for position in range(start, end):
-                    token = ids[:, position : position + 1]
-                    yield self._examine(taps, token, cache, question)
+                word_of = {piece: position for position, word in enumerate(words) for piece in word.pieces}
+                for i, piece in enumerate(pieces):
+                    token = ids[:, start + i : start + i + 1]
+                    yield self._examine(taps, token, cache, piece, word_of.get(i))
                 cache = self._advance(ids[:, end:-1], cache).past_key_values
-            yield from self._answer(taps, ids[:, -1:], cache, max_tokens)
+            look_back = LookBack(self.model, ids[:, :-1], words, start)
+            yield from self._answer(taps, ids[:, -1:], cache, look_back, max_tokens)
 
-    def _answer(self, taps: LayerTaps, token: torch.Tensor, cache, max_tokens: int) -> Iterator[Frame]:
+    def _answer(
+        self, taps: LayerTaps, token: torch.Tensor, cache, look_back: LookBack, max_tokens: int
+    ) -> Iterator[Frame]:
         ends = self.model.generation_config.eos_token_id
         ends = set(ends if isinstance(ends, list) else [ends])
         answer = _PiecewiseText(self.tokenizer)
@@ -106,22 +117,20 @@ class Brain:
             chosen = int(scores.argmax())
             if chosen in ends:
                 return
-            yield self._explain(taps, token, before, scores, chosen, answer)
+            # Before the look-back, whose runs overwrite what the taps recorded.
+            active = self._read_concepts(taps)
+            effects = self._switch_off_each(taps, token, before, active, scores, chosen)
+            leaned_on = look_back.step(token, scores, chosen)
+            guesses = self._top_guesses(scores)
+            yield self._frame("answering", answer.add(chosen), guesses, active, effects, None, leaned_on)
             token = torch.tensor([[chosen]])
 
-    def _examine(self, taps: LayerTaps, token: torch.Tensor, cache, text: "_PiecewiseText") -> Frame:
+    def _examine(self, taps: LayerTaps, token: torch.Tensor, cache, text: str, question_word: int | None) -> Frame:
         before = copy.deepcopy(cache)
         self._advance(token, cache)
         active = self._read_concepts(taps)
         effects = self._switch_off_each(taps, token, before, active, None, None)
-        return self._frame("reading", text.add(int(token)), [], active, effects)
-
-    def _explain(
-        self, taps: LayerTaps, token: torch.Tensor, before, scores: torch.Tensor, chosen: int, text: "_PiecewiseText"
-    ) -> Frame:
-        active = self._read_concepts(taps)
-        effects = self._switch_off_each(taps, token, before, active, scores, chosen)
-        return self._frame("answering", text.add(chosen), self._top_guesses(scores), active, effects)
+        return self._frame("reading", text, [], active, effects, question_word, [])
 
     def _advance(self, ids: torch.Tensor, cache):
         """Runs `ids` through the model; `cache` is extended in place."""
@@ -163,7 +172,16 @@ class Brain:
         on_word = relative_loss(scores.softmax(-1)[chosen], replay.softmax(-1)[:, chosen])
         return Effects(on_concepts, on_word)
 
-    def _frame(self, phase, text, guesses, active: list[ActiveConcept], effects: Effects) -> Frame:
+    def _frame(
+        self,
+        phase,
+        text: str,
+        guesses: list[Guess],
+        active: list[ActiveConcept],
+        effects: Effects,
+        question_word: int | None,
+        leaned_on: list[Leaning],
+    ) -> Frame:
         contenders = {
             concept.key
             for layer in self.dictionaries
@@ -180,6 +198,8 @@ class Brain:
             links=links_between(active, effects, story),
             also_active=[active[i] for i in others],
             side_links=strongest_links(active, effects, others),
+            question_word=question_word,
+            leaned_on=leaned_on,
         )
 
     def _nudge_for(self, steering: Steering | None) -> Nudge | None:

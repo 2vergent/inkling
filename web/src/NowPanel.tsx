@@ -1,4 +1,5 @@
 import { conceptKey, DEPTHS, type ConceptRef } from "./catalogue";
+import { topLeanings } from "./lookBack";
 import { percent } from "./percent";
 import type { Frame } from "./think";
 import { WORD_STAGE } from "./timeline";
@@ -14,6 +15,7 @@ interface Props {
 export function NowPanel({ frame, stage, onHover, onOpen }: Props) {
   const reading = frame.phase === "reading";
   const landed = reading || stage >= WORD_STAGE;
+  const leanings = topLeanings(frame.leaned_on);
   return (
     <>
       <h2>{reading ? "Reading this word" : landed ? "How it chose this word" : "Choosing the next word…"}</h2>
@@ -47,6 +49,26 @@ export function NowPanel({ frame, stage, onHover, onOpen }: Props) {
           <p>{landed ? frame.text.trim() : "?"}</p>
           {!reading && landed && (
             <>
+              {leanings ? (
+                <>
+                  <h3>{leanings.heading}</h3>
+                  <ul className="guesses">
+                    {leanings.words.map(({ word, text, effect }) => (
+                      <li key={word} title={`Without “${text}”, ${percent(effect)} less likely`}>
+                        <span>{text}</span>
+                        <span className="track">
+                          <span className="bar" style={{ width: percent(effect) }} />
+                        </span>
+                        <span>{percent(effect)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              ) : (
+                <small className="no-leaning">
+                  No single question word mattered much. It may be going by what it has already written.
+                </small>
+              )}
               <h3>Words it considered</h3>
               <ul className="guesses">
                 {frame.guesses.map((guess, i) => (

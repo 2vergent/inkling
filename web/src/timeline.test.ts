@@ -26,7 +26,17 @@ test("a lone space joins the next piece instead of being lost", () => {
   const shown: string[] = [];
   const show = joinBlanks((frame) => shown.push(frame.text));
   for (const text of ["What", " is", " ", "7", "\n", "Next"]) {
-    const frame: Frame = { phase: "reading", text, guesses: [], concepts: [], links: [], also_active: [], side_links: [] };
+    const frame: Frame = {
+      phase: "reading",
+      text,
+      guesses: [],
+      concepts: [],
+      links: [],
+      also_active: [],
+      side_links: [],
+      question_word: null,
+      leaned_on: [],
+    };
     show(frame);
   }
   expect(shown).toEqual(["What", " is", " 7", " Next"]);

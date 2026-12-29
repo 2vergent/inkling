@@ -16,8 +16,7 @@ answer. The concepts active inside it light up in a 3D network, with measured li
 
 **State:** a working proof of concept on the laptop. Not hosted. The Git repository is local only.
 
-**Next step:** ADR-20, the look-back view. The plan and a mockup are done;
-it is waiting for the user's yes to build.
+**Next step:** the user looks at the look-back view (ADR-20), then ADR-25.
 
 ### Run it
 
@@ -33,7 +32,7 @@ npm --prefix D:\gitrepos\llm-brain\web run dev
 
 ### Check it
 
-From `D:\gitrepos\llm-brain`. Last full run: 25 Python and 25 web tests passed, and the build succeeded.
+From `D:\gitrepos\llm-brain`. Last full run: 34 Python and 28 web tests passed, and the build succeeded.
 
 ```powershell
 & "D:\Installed Apps\llm-brain\venv\Scripts\python.exe" -X utf8 -m pytest -q -p no:cacheprovider
@@ -47,7 +46,7 @@ npm --prefix web test
 npm --prefix web run build
 ```
 
-`tests/test_live_model.py` loads the real model and takes about a minute. It lowers the answer limit to 40.
+`tests/test_live_model.py` loads the real model and takes about two minutes. It lowers the answer limit to 40.
 
 ### Where things are
 
@@ -57,11 +56,13 @@ npm --prefix web run build
 | `brain/generate.py` | Runs the model word by word and measures effects |
 | `brain/layer_taps.py` | Reads and alters the hidden state at the four layers |
 | `brain/links.py` | Pure logic: which concepts and links to show |
+| `brain/look_back.py` | Hides each question word in its own parallel run, to see which mattered |
 | `brain/concepts.py` | Pure maths: hidden state to concepts and back |
 | `brain/assets.py` | Finds and loads the model files (`BRAIN_MODELS_DIR` overrides the folder) |
 | `scripts/` | Builds the data files, plus probes for judging prompts and boosts |
 | `web/src/useRuns.ts`, `usePlayback.ts`, `timeline.ts` | Answers received, and the pace they play at |
 | `web/src/wholeAnswer.ts` | Pure logic for the end-of-answer summary |
+| `web/src/lookBack.ts` | Pure logic for the "Leaned most on" list |
 | `web/src/scene/` | Three.js drawing: dots, glow, links, labels, camera |
 | `web/src/Reality.tsx` | The "What's really happening?" text. Update it whenever the picture changes |
 
@@ -182,7 +183,7 @@ Source files, under `D:\Installed Apps\llm-brain\models`:
 ### What to build next
 
 #### ADR-20: Look-back view, showing which question words mattered
-**Proposed. Recommended next.** Planned and sketched, not approved or built. Hide each question word from the model in turn, and see how much less likely the chosen word becomes.
+**Accepted.** Hide each question word from the model in turn, and see how much less likely the chosen word becomes.
 - **Why:** attention, how the model draws on earlier words, is the biggest thing the picture leaves out.
 
 **What visitors see**
@@ -193,30 +194,24 @@ Source files, under `D:\Installed Apps\llm-brain\models`:
 - Small words such as "a" stay in, because their effects are real measurements. Punctuation is left out.
 - Boosted answers get it too, measured against the boosted answer.
 
-**How to build it**
-1. New `brain/look_back.py`: group word pieces into whole words, and keep one parallel run per question word with that word hidden **from the start**. Each has its own attention mask and cache; all advance as one batch.
-2. `brain/generate.py`: move those runs forward with each answer word. Drop effects under 5%. Each reading frame says which question word it belongs to, because the page merges blank pieces and so can't rely on position. Each answering frame lists the words it leaned on. `server.py` already sends every field of a frame.
-3. `web/src/`: `think.ts` (fields), `Transcript.tsx` and `style.css` (glow), `NowPanel.tsx` (list), `App.tsx` (connects them).
-4. `Reality.tsx`: say how it is measured and what it misses.
-
-**How to check it**
-- Quick tests: split words are grouped, punctuation is ignored, small effects are dropped.
-- Real-model tests: "dog" matters for "Barn…", "Why" for "because", and the answers themselves don't change.
-- Web tests: the top three in order, the 20% heading, and the empty case.
-- Browser: a normal, a boosted and a longest-length question, on desktop and at phone size.
+**How it works**
+- One parallel run per question word, with that word hidden **from the start**. All advance as one batch.
+- Each reading frame says which question word it belongs to, because the page merges blank pieces and so can't rely on position.
+- The glow fades slowly, because at 1× a word stays landed for only 0.6 s.
 
 **Cost, measured on the laptop**
 
 | Question | Before the answer starts | Extra per word | Extra memory |
 |---|---|---|---|
 | "Why is the sky blue?" (5 words) | 0.2 s | 0.1 s | 32 MB |
-| Longest allowed (300 characters, 67 words) | 8 s | 0.3 to 0.5 s | 590 MB |
+| A 300-character question (67 words) | 8 s | 0.3 to 0.5 s | 590 MB |
+| Worst case (300 characters of single letters, 150 words) | 36 s | 0.8 s | over 935 MB |
 
-The 8 seconds is hidden while the question plays, but shows if a visitor skips to the answer. Accepted for now in the plan; revisit on the VM.
+The 8 seconds is hidden while the question plays, but shows if a visitor skips to the answer. A boosted answer has no question to play, so it shows the wait. Accepted for now; revisit on the VM, where the worst case needs a cap on words.
 
 - **Evidence:** "dog" was decisive (100%) for "Barn…" and "golden", and "Why" (99%) for "because".
 - **Known surprise:** for "Paris", "capital" had only a 9% effect and "France" almost none, because the answer had already said "The capital of France is".
-- **Limits:** it covers question words only, not the answer's own words. If two words carry the same clue, hiding either one alone can make both look unimportant.
+- **Limits:** on phones, and under a boosted answer, the question can scroll out of view; the side panel still lists the words. It covers question words only, not the answer's own words. If two words carry the same clue, hiding either one alone can make both look unimportant.
 - **Rejected:** arcs from the question to the new word, because the question sits in a small scrolling box. Hiding words only at the current step, because the model has often absorbed them already. Including the answer's own words, which cost 0.15 to 0.7 s per word that way and grew with length.
 
 #### ADR-21: Recorded answers for the example questions
@@ -290,7 +285,7 @@ The 270M memory and time are measured on the laptop. **The others are estimates*
 
 ## Open questions
 
-1. **Build ADR-20 as sketched?** Recommended: yes.
+1. **Does the look-back view (ADR-20) read well?** The answer shapes ADR-25 and ADR-26.
 2. **Is "Inkling" free to use?** Not checked. Check the domain and similar products before share links and hosting.
 3. **Main goal: career, audience or income?** Recommended: audience.
 4. **Download Gemma 3 1B and run the comparison in ADR-28?** Recommended: yes, before recording any answers.

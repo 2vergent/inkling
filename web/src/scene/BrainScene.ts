@@ -103,7 +103,17 @@ export class BrainScene {
   showOverview(overview: Overview): void {
     this.overview = overview;
     const { concepts } = overview;
-    this.light({ phase: "answering", text: "", guesses: [], concepts, links: [], also_active: [], side_links: [] });
+    this.light({
+      phase: "answering",
+      text: "",
+      guesses: [],
+      concepts,
+      links: [],
+      also_active: [],
+      side_links: [],
+      question_word: null,
+      leaned_on: [],
+    });
   }
 
   private light(frame: Frame | undefined): void {

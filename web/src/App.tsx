@@ -13,8 +13,11 @@ import { SidePanel } from "./SidePanel";
 import { Trail } from "./Trail";
 import { Transcript } from "./Transcript";
 import { WORD_STAGE } from "./timeline";
+import type { Leaning } from "./think";
 import { useRuns, type Failure } from "./useRuns";
 import { answerWords, mainConcepts, runningThemes } from "./wholeAnswer";
+
+const NO_LEANINGS: Leaning[] = [];
 
 const levelUp = (focus: Focus | null): Focus | null =>
   focus?.concept ? { region: focus.region, concept: null } : null;
@@ -48,6 +51,8 @@ export function App() {
     return { words: answerWords(frames), concepts: concepts.map(({ concept }) => concept), themes: runningThemes(concepts) };
   }, [run?.frames, landed]);
   const overview = playback.overview && answer.words.length > 0;
+  // The question glows only while its answer word is on show, as in the side panel.
+  const leanedOn = frame && !overview && playback.stage >= WORD_STAGE ? frame.leaned_on : NO_LEANINGS;
   const complete = Boolean(run?.finished) && landed === run?.frames.length;
   // The hovered button may have gone with the old view, without a leave event.
   useEffect(() => setHovered(null), [overview]);
@@ -134,6 +139,7 @@ export function App() {
               frame={playback.frame}
               stage={playback.stage}
               reached={reached}
+              leanedOn={leanedOn}
               onInspect={inspectWord}
             />
             {run.frames.length === 0 && !run.finished && (
