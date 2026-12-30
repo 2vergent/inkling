@@ -36,6 +36,8 @@ test("a lone space joins the next piece, which still lists both cuts", () => {
       links: [],
       also_active: [],
       side_links: [],
+      other_links: [],
+      coverage: { shown: 0, extracted: 0 },
       question_word: null,
       leaned_on: [],
     };

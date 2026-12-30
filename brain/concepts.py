@@ -69,6 +69,33 @@ def active_concepts(
     return sorted(active, key=lambda concept: concept.intensity, reverse=True)
 
 
+@dataclass(frozen=True)
+class Coverage:
+    """Shares of the model's activity that concepts account for; 1 is all of it."""
+
+    # By the concepts we show.
+    shown: float
+    # By every concept researchers extracted, including those we leave out.
+    extracted: float
+
+
+def coverage(dictionary: ConceptDictionary, hidden: torch.Tensor, shown: list[ActiveConcept]) -> Coverage:
+    """Rebuilds one token's hidden state from its concepts and compares it with the real one."""
+    activations = dictionary.encode(hidden)
+    only_shown = torch.zeros_like(activations)
+    indices = [concept.index for concept in shown]
+    only_shown[indices] = activations[indices]
+    # Distance from the dictionary's own starting point, which no concept accounts for.
+    total = (hidden - dictionary.b_dec).square().sum()
+
+    def share(kept: torch.Tensor) -> float:
+        missed = (hidden - dictionary.decode(kept)).square().sum()
+        # A few concepts alone can overshoot, which explains nothing rather than less than nothing.
+        return max(0.0, 1 - (missed / total).item())
+
+    return Coverage(shown=share(only_shown), extracted=share(activations))
+
+
 def distinct_labels(concepts: list[ActiveConcept]) -> list[ActiveConcept]:
     """Drops weaker concepts that share a label; two dots both called "who" explain nothing extra."""
     first_by_label: dict[str, ActiveConcept] = {}

@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { conceptKey, type Catalogue, type Concept, type ConceptRef, type Focus } from "../catalogue";
+import { linksOf } from "../links";
 import type { ActiveConcept, Frame, Link } from "../think";
 import { depthStage, stageStart, WORD_STAGE } from "../timeline";
 import type { Overview } from "../wholeAnswer";
@@ -53,6 +54,7 @@ export class BrainScene {
   /** Has no playback of its own, so everything in it shows at once. */
   private overview: Overview | null = null;
   private stageLit = -1;
+  private drawnLinks: Link[] = [];
   private traced: string | null = null;
   private readonly regionBounds: { centre: THREE.Vector3; radius: number; bottom: number }[];
   private pressedAt = { x: 0, y: 0 };
@@ -113,6 +115,8 @@ export class BrainScene {
       links: [],
       also_active: [],
       side_links: [],
+      other_links: [],
+      coverage: { shown: 0, extracted: 0 },
       question_word: null,
       leaned_on: [],
     });
@@ -141,10 +145,8 @@ export class BrainScene {
     const action = new THREE.Vector3();
     for (const { at } of this.lit) action.addScaledVector(at, FOLLOW / this.lit.length);
     this.rig.watch(action);
-    const locate = (end: Link["target"]) => (end ? this.locate(end) : CENTRE);
-    this.links.show(frame.links, locate);
-    this.threads.show(frame.side_links, locate);
-    this.emphasiseThreads();
+    this.links.show(frame.links, this.locateEnd);
+    this.showThreads();
     this.markDots();
   }
 
@@ -167,6 +169,16 @@ export class BrainScene {
     this.emphasiseThreads();
   }
 
+  /** One hairline per minor concept, plus every link of the opened one. */
+  private showThreads(): void {
+    if (!this.frame) return;
+    const drawn = [...this.frame.links, ...this.frame.side_links];
+    const extra = this.opened ? linksOf(this.frame, this.opened).filter((link) => !drawn.includes(link)) : [];
+    this.drawnLinks = [...drawn, ...extra];
+    this.threads.show([...this.frame.side_links, ...extra], this.locateEnd);
+    this.emphasiseThreads();
+  }
+
   private emphasiseThreads(): void {
     this.threads.emphasise((link) => (!this.traced ? 0.22 : this.isTraced(link) ? 0.9 : 0.05));
   }
@@ -175,6 +187,7 @@ export class BrainScene {
   flyTo(focus: Focus | null): void {
     this.opened = focus?.concept ?? null;
     this.mark(OPENED_LABEL, this.openedMarker, this.opened);
+    this.showThreads();
     this.explored = focus?.region ?? null;
     this.dots.explore(this.explored);
     if (this.opened) this.rig.goToConcept(new THREE.Vector3(...this.opened.at));
@@ -293,12 +306,14 @@ export class BrainScene {
   private isNearTrace(key: string): boolean {
     if (!this.traced || this.traced === key) return true;
     return Boolean(
-      [...(this.frame?.links ?? []), ...(this.frame?.side_links ?? [])].some(
+      this.drawnLinks.some(
         (link) =>
           this.isTraced(link) && [link.source, link.target].some((end) => end?.join(":") === key),
       ),
     );
   }
+
+  private readonly locateEnd = (end: Link["target"]) => (end ? this.locate(end) : CENTRE);
 
   private locate([layer, index]: [number, number]): THREE.Vector3 {
     const found = this.placed.get(`${layer}:${index}`);

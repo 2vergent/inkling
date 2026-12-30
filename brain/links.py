@@ -89,6 +89,28 @@ def strongest_links(
     return list(links.values())
 
 
+def remaining_links(
+    candidates: list[ActiveConcept], effects: Effects, order: list[int], drawn: list[Link]
+) -> list[tuple[int, int | None, float]]:
+    """Every other measurable link, as (source, target, effect), for when one concept is opened.
+
+    There can be over a thousand per word, so ends are places in `order` rather than whole keys.
+    """
+    known = {(link.source, link.target) for link in drawn}
+    links = []
+    for place, source in enumerate(order):
+        row = effects.on_concepts[source].tolist()
+        reached = [(target_place, candidates[target].key, row[target]) for target_place, target in enumerate(order)]
+        if effects.on_word is not None:
+            reached.append((None, None, effects.on_word[source].item()))
+        links += [
+            (place, target_place, round(effect, 3))
+            for target_place, target, effect in reached
+            if abs(effect) >= MIN_EFFECT and (candidates[source].key, target) not in known
+        ]
+    return links
+
+
 def _link(candidates: list[ActiveConcept], source: int, target: int | None, effect: float) -> Link:
     return Link(
         source=candidates[source].key,

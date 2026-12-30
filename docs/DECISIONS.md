@@ -16,7 +16,7 @@ answer. The concepts active inside it light up in a 3D network, with measured li
 
 **State:** a working proof of concept on the laptop. Not hosted. The Git repository is local only.
 
-**Next step:** ADR-22, all links for a clicked dot and the "concepts explain" figure.
+**Next step:** ADR-28, test the 1B model against 270M (needs a 2.8 GB download).
 
 ### Run it
 
@@ -32,7 +32,7 @@ npm --prefix D:\gitrepos\llm-brain\web run dev
 
 ### Check it
 
-From `D:\gitrepos\llm-brain`. Last full run: 36 Python and 32 web tests passed, and the build succeeded.
+From `D:\gitrepos\llm-brain`. Last full run: 39 Python and 34 web tests passed, and the build succeeded.
 
 ```powershell
 & "D:\Installed Apps\llm-brain\venv\Scripts\python.exe" -X utf8 -m pytest -q -p no:cacheprovider
@@ -142,7 +142,7 @@ Source files, under `D:\Installed Apps\llm-brain\models`:
 - **Why:** the first version, about 80 ms per word, was too fast to follow. The slow pace also hides the measuring time.
 
 #### ADR-11: Eight main concepts, hairlines for the rest
-**Accepted.** Two main concepts per depth get a ball, a name and all their links to each other. Every other active concept gets only its strongest link, as a hairline.
+**Accepted.** Two main concepts per depth get a ball, a name and all their links to each other. Every other active concept gets only its strongest link, as a hairline, until it is opened (ADR-22).
 - **Why:** the user wanted extra dots connected without crowding. All links together would be hundreds of lines.
 
 #### ADR-12: Light the patch, not the region
@@ -220,8 +220,12 @@ The 8 seconds is hidden while the question plays, but shows if a visitor skips t
 - **Why after:** recordings made now would lack the look-back data, and possibly fields the other two need.
 
 #### ADR-22: Two small honesty extras
-**Proposed.** Clicking a dot shows all of its links (already measured, roughly 130 to 660 per word overall). One figure says how much activity the concepts explain.
-- **Evidence:** the concept files miss about 0 to 6% at Early and 7 to 25% at Final. Concepts removed under ADR-6 come on top.
+**Accepted.** Clicking a dot shows all of its measurable links at that word, in the network and on its card (strongest 8 first). The side panel says how much of the model's activity the dots explain.
+- **Measured** over 68 words from 4 questions, averaged over the four layers: the dots explain about 20% on a typical word (range 8 to 77%). All extracted concepts together explain about 90%.
+- **Why so low:** the difference is the concepts removed under ADR-6. An earlier estimate of "about 80%" left them out of the sum and was wrong.
+- **How:** rebuild the hidden state from the concepts and compare it with the real one, measured from the concept files' own baseline.
+- **Cost:** a dot has about 10 links on a typical word, 60 at most. They add about 4 KB per word.
+- **Consequence:** never claim the picture shows most of what happens inside.
 
 #### ADR-23: Don't add the other 14 layers
 **Proposed.** The concept files exist, but we found no published labels.

@@ -1,7 +1,7 @@
 import torch
 
 from brain.concepts import ActiveConcept
-from brain.links import Effects, choose_story, links_between, relative_loss, strongest_links
+from brain.links import Effects, choose_story, links_between, relative_loss, remaining_links, strongest_links
 
 
 def concept(layer: int, index: int, intensity: float = 0.5) -> ActiveConcept:
@@ -39,6 +39,15 @@ def test_each_minor_concept_gets_only_its_strongest_link_in_or_out():
     effects = Effects(on_concepts, on_word=torch.tensor([0.1, 0.01, 0.3, 0.0]))
     found = [(link.source, link.target, link.effect) for link in strongest_links(candidates, effects, [0, 2, 3])]
     assert found == [((5, 1), (9, 4), 0.6), ((5, 2), (9, 3), -0.5)]
+
+
+def test_the_remaining_links_are_every_measurable_one_not_drawn_already():
+    candidates = [concept(5, 1), concept(9, 2), concept(9, 3)]
+    on_concepts = torch.tensor([[0.0, 0.4, -0.9], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]])
+    effects = Effects(on_concepts, on_word=torch.tensor([0.01, 0.3, 0.2]))
+    drawn = links_between(candidates, effects, [0, 1])
+    # Places follow the given order, so candidate 2 is at place 0.
+    assert remaining_links(candidates, effects, [2, 0, 1], drawn) == [(0, None, 0.2), (1, 0, -0.9)]
 
 
 def test_a_concept_without_a_measurable_effect_gets_no_line():

@@ -1,4 +1,5 @@
 import { conceptKey, DEPTHS, type ConceptRef } from "./catalogue";
+import { CoverageNote } from "./CoverageNote";
 import { topLeanings } from "./lookBack";
 import { percent } from "./percent";
 import type { SeenPiece } from "./pieces";
@@ -102,6 +103,7 @@ export function NowPanel({ frame, seen, stage, onHover, onOpen }: Props) {
           )}
         </li>
       </ol>
+      {landed && <CoverageNote coverage={frame.coverage} />}
     </>
   );
 }

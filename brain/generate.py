@@ -7,9 +7,25 @@ from typing import Literal
 
 import torch
 
-from brain.concepts import ActiveConcept, ConceptDictionary, ConceptInfo, active_concepts, distinct_labels
+from brain.concepts import (
+    ActiveConcept,
+    ConceptDictionary,
+    ConceptInfo,
+    Coverage,
+    active_concepts,
+    coverage,
+    distinct_labels,
+)
 from brain.layer_taps import LayerTaps, Nudge
-from brain.links import Effects, Link, choose_story, links_between, relative_loss, strongest_links
+from brain.links import (
+    Effects,
+    Link,
+    choose_story,
+    links_between,
+    relative_loss,
+    remaining_links,
+    strongest_links,
+)
 from brain.look_back import Leaning, LookBack, question_words
 
 # Only strong concepts can be main ones, however large a faint one's effect.
@@ -56,6 +72,10 @@ class Frame:
     # Everything else that was active, with the strongest link of each.
     also_active: list[ActiveConcept]
     side_links: list[Link]
+    # Every other measurable link; ends are places in `concepts` followed by `also_active`.
+    other_links: list[tuple[int, int | None, float]]
+    # Averaged over the tapped layers.
+    coverage: Coverage
     # While reading, which question word this piece belongs to; None for punctuation.
     question_word: int | None
     # While answering, the question words this one depended on.
@@ -144,10 +164,11 @@ class Brain:
                 return
             # Before the look-back, whose runs overwrite what the taps recorded.
             active = self._read_concepts(taps)
+            covered = self._measure_coverage(taps, active)
             effects = self._switch_off_each(taps, token, before, active, scores, chosen)
             leaned_on = look_back.step(token, scores, chosen)
             guesses = self._top_guesses(scores)
-            yield self._frame("answering", answer.add(chosen), chosen, seen, guesses, active, effects, None, leaned_on)
+            yield self._frame("answering", answer.add(chosen), chosen, seen, guesses, active, covered, effects, None, leaned_on)
             token = torch.tensor([[chosen]])
 
     def _examine(
@@ -156,8 +177,9 @@ class Brain:
         before = copy.deepcopy(cache)
         self._advance(token, cache)
         active = self._read_concepts(taps)
+        covered = self._measure_coverage(taps, active)
         effects = self._switch_off_each(taps, token, before, active, None, None)
-        return self._frame("reading", text, int(token), seen, [], active, effects, question_word, [])
+        return self._frame("reading", text, int(token), seen, [], active, covered, effects, question_word, [])
 
     def _advance(self, ids: torch.Tensor, cache):
         """Runs `ids` through the model; `cache` is extended in place."""
@@ -171,6 +193,16 @@ class Brain:
                 layer, dictionary.encode(taps.recorded[layer][0]), self.catalogue[layer]
             )
         ]
+
+    def _measure_coverage(self, taps: LayerTaps, active: list[ActiveConcept]) -> Coverage:
+        layers = [
+            coverage(dictionary, taps.recorded[layer][0], [c for c in active if c.layer == layer])
+            for layer, dictionary in self.dictionaries.items()
+        ]
+        return Coverage(
+            shown=round(sum(layer.shown for layer in layers) / len(layers), 3),
+            extracted=round(sum(layer.extracted for layer in layers) / len(layers), 3),
+        )
 
     def _switch_off_each(
         self, taps: LayerTaps, token: torch.Tensor, before, candidates: list[ActiveConcept], scores, chosen
@@ -207,6 +239,7 @@ class Brain:
         seen: int,
         guesses: list[Guess],
         active: list[ActiveConcept],
+        covered: Coverage,
         effects: Effects,
         question_word: int | None,
         leaned_on: list[Leaning],
@@ -219,6 +252,8 @@ class Brain:
         eligible = [i for i, concept in enumerate(active) if concept.key in contenders]
         story = choose_story(active, effects, SHOWN_PER_LAYER, eligible)
         others = [i for i in range(len(active)) if i not in story]
+        links = links_between(active, effects, story)
+        side_links = strongest_links(active, effects, others)
         return Frame(
             phase=phase,
             text=text,
@@ -226,9 +261,11 @@ class Brain:
             seen=seen,
             guesses=guesses,
             concepts=[active[i] for i in story],
-            links=links_between(active, effects, story),
+            links=links,
             also_active=[active[i] for i in others],
-            side_links=strongest_links(active, effects, others),
+            side_links=side_links,
+            other_links=remaining_links(active, effects, story + others, links + side_links),
+            coverage=covered,
             question_word=question_word,
             leaned_on=leaned_on,
         )

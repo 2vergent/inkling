@@ -33,13 +33,19 @@ export function Reality() {
           Lines are measured. We switch one concept off, rerun that word and see how much the other
           weakens. Thicker means a bigger effect, and red means it was holding the other back. The
           main concepts show all their links to each other. Every other active one shows only its
-          strongest, as a hairline, so the picture is real but incomplete.
+          strongest, as a hairline, until you open it.
         </p>
         <p>
           Question words glow by how much an answer word depended on them. We hide one question word
           from the start, replay the answer and see how much less likely the same word becomes. This
           leaves out the words the model has already written. If two question words carry the same
           clue, hiding just one can make both look unimportant.
+        </p>
+        <p>
+          The dots are a small part of the picture. On a typical word they account for about a fifth of
+          the activity in those four layers. Most of the rest is in patterns we leave out, because
+          they fire on almost everything or nobody could name them well. Each word shows its own
+          figure.
         </p>
         <p>Labels were written by another AI, and some are wrong.</p>
       </dialog>

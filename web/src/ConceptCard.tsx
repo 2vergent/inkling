@@ -2,6 +2,10 @@ import { useEffect, useState } from "react";
 import { conceptKey, depthName, type Concept, type ConceptRef } from "./catalogue";
 import { loadConceptDetails, type ConceptDetails, type Frame, type Link } from "./think";
 import { Icon } from "./Icon";
+import { linksOf } from "./links";
+
+// A well-connected concept can have 60 links, which would bury the rest of the card.
+const FIRST_LINKS = 8;
 
 export interface Change {
   name: string;
@@ -72,7 +76,7 @@ export function ConceptCard({ concept, regionName, frame, canChange, onClose, on
         </>
       )}
 
-      {frame && <Wiring concept={concept} frame={frame} onOpen={onOpen} />}
+      {frame && <Wiring key={conceptKey(concept)} concept={concept} frame={frame} onOpen={onOpen} />}
 
       <h3>Change it</h3>
       <p className="hint">
@@ -97,7 +101,7 @@ type WiringProps = Pick<Props, "concept" | "onOpen"> & { frame: Frame };
 
 function Wiring({ concept, frame, onOpen }: WiringProps) {
   const key = conceptKey(concept);
-  const isMain = frame.concepts.some((active) => conceptKey(active) === key);
+  const [showAll, setShowAll] = useState(false);
   const active = [...frame.concepts, ...frame.also_active];
   if (!active.some((other) => conceptKey(other) === key)) {
     return (
@@ -120,13 +124,14 @@ function Wiring({ concept, frame, onOpen }: WiringProps) {
     );
   };
   const strongest = (a: Link, b: Link) => Math.abs(b.effect) - Math.abs(a.effect);
-  const links = isMain ? frame.links : frame.side_links;
-  const into = links.filter((link) => link.target?.join(":") === key).sort(strongest);
-  const outOf = links.filter((link) => link.source.join(":") === key).sort(strongest);
+  const links = linksOf(frame, concept).sort(strongest);
+  const listed = showAll ? links : links.slice(0, FIRST_LINKS);
+  const into = listed.filter((link) => link.target?.join(":") === key);
+  const outOf = listed.filter((link) => link.source.join(":") === key);
   return (
     <>
       <h3>Wired to, at “{frame.text.trim()}”</h3>
-      {into.length + outOf.length === 0 && <p className="hint">No measurable links at this word.</p>}
+      {links.length === 0 && <p className="hint">No measurable links at this word.</p>}
       <ul className="wiring">
         {into.map((link) => (
           <li key={link.source.join(":")}>
@@ -139,6 +144,11 @@ function Wiring({ concept, frame, onOpen }: WiringProps) {
           </li>
         ))}
       </ul>
+      {links.length > FIRST_LINKS && (
+        <button className="link" onClick={() => setShowAll(!showAll)}>
+          {showAll ? `Show the strongest ${FIRST_LINKS}` : `Show all ${links.length}`}
+        </button>
+      )}
     </>
   );
 }

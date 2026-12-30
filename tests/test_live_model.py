@@ -72,6 +72,16 @@ def test_nearly_every_other_active_concept_is_linked(france):
         assert len(others & ends) >= 0.8 * len(others)
 
 
+def test_every_measured_link_is_sent_once_and_the_dots_explain_only_part(france):
+    for frame in france:
+        active = [(c["layer"], c["index"]) for c in frame["concepts"] + frame["also_active"]]
+        drawn = [(tuple(k["source"]), k["target"] and tuple(k["target"])) for k in frame["links"] + frame["side_links"]]
+        others = [(active[s], None if t is None else active[t]) for s, t, _ in frame["other_links"]]
+        assert len(set(drawn + others)) == len(set(drawn)) + len(others)
+        assert all(target is None or source[0] < target[0] for source, target in others)
+        assert 0 <= frame["coverage"]["shown"] < frame["coverage"]["extracted"] <= 1
+
+
 def test_reading_france_wakes_a_france_concept(france):
     reading = next(frame for frame in france if frame["text"].strip() == "France")
     assert any("France" in concept["label"] for concept in reading["concepts"])

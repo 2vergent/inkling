@@ -5,6 +5,7 @@ from brain.concepts import (
     ConceptDictionary,
     ConceptInfo,
     active_concepts,
+    coverage,
     distinct_labels,
     steering_nudge,
 )
@@ -39,6 +40,16 @@ def test_active_concepts_ranks_by_relative_strength_and_skips_uncatalogued_ones(
 def test_distinct_labels_keeps_the_strongest_of_each():
     strong, weak = (ActiveConcept(5, i, label, 1.0, 0.5) for i, label in ((1, "who"), (2, "Who")))
     assert distinct_labels([strong, weak]) == [strong]
+
+
+def test_coverage_separates_what_we_show_from_what_was_extracted():
+    dictionary = two_concept_dictionary()
+    hidden = torch.tensor([3.0, 4.0])  # Squared length 25, of which the first concept holds 9.
+    first = ActiveConcept(5, 0, "first", 3.0, 0.5)
+    found = coverage(dictionary, hidden, [first])
+    assert (round(found.shown, 5), found.extracted) == (0.36, 1.0)
+    silenced = coverage(dictionary, torch.tensor([3.0, 1.0]), [])
+    assert (silenced.shown, round(silenced.extracted, 5)) == (0.0, 0.9)
 
 
 def test_steering_moves_only_the_chosen_concept_to_its_target():

@@ -19,6 +19,8 @@ const frame = (phase: Frame["phase"], seen: number, ...texts: string[]): Frame =
   links: [],
   also_active: [],
   side_links: [],
+  other_links: [],
+  coverage: { shown: 0, extracted: 0 },
   question_word: null,
   leaned_on: [],
 });

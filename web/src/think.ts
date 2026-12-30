@@ -48,6 +48,10 @@ export interface Frame {
   /** Everything else that was active, with the strongest link of each. */
   also_active: ActiveConcept[];
   side_links: Link[];
+  /** Every other measurable link; ends are places in `concepts` followed by `also_active`. */
+  other_links: [source: number, target: number | null, effect: number][];
+  /** Shares of the model's activity accounted for by the dots shown, and by all known concepts. */
+  coverage: { shown: number; extracted: number };
   /** While reading, which question word this piece belongs to; null for punctuation. */
   question_word: number | null;
   /** While answering, every question word with a measurable effect, in question order. */
