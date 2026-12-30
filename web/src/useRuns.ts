@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { ModelId } from "./catalogue";
+import { recordingOf } from "./recordings";
 import { think, type Frame, type Steering } from "./think";
 import { joinBlanks } from "./timeline";
 import type { Run } from "./Transcript";
@@ -29,7 +31,12 @@ export function useRuns(onProgress: (progress: number) => void) {
    * Adds a run to the transcript and streams it. Runs may overlap: the server answers one at a
    * time, so a changed answer waits for the normal one to finish.
    */
-  async function start(question: string, title: string, earlier: Run[], steering: Steering | null) {
+  async function start(
+    question: string,
+    title: string,
+    earlier: Run[],
+    source: Parameters<typeof think>[0],
+  ) {
     const controller = new AbortController();
     const id = controller.signal;
     streams.current.push(controller);
@@ -43,8 +50,7 @@ export function useRuns(onProgress: (progress: number) => void) {
     restart();
     try {
       const cutOff = await think(
-        question,
-        steering,
+        source,
         (prompt) => update({ prompt }),
         joinBlanks((next) => {
           arrived.push(next);
@@ -58,7 +64,7 @@ export function useRuns(onProgress: (progress: number) => void) {
       if (!controller.signal.aborted) {
         setFailure({
           message: (cause as Error).message,
-          retry: () => void start(question, title, earlier, steering),
+          retry: () => void start(question, title, earlier, source),
         });
       }
     } finally {
@@ -66,17 +72,20 @@ export function useRuns(onProgress: (progress: number) => void) {
     }
   }
 
-  function ask(question: string) {
+  /** Plays the recorded answer when there is one; only the small model can answer anything else. */
+  function ask(question: string, model: ModelId) {
+    const recording = recordingOf(question, model);
+    if (!recording && model !== "270m") throw new Error(`No recording of ${model} answering “${question}”`);
     setAsked(question);
     for (const stream of streams.current.splice(0)) stream.abort();
-    void start(question, "Normal answer", [], null);
+    void start(question, "Normal answer", [], recording ? { recording } : { prompt: question, steering: null });
   }
 
   /** Answers the same question with one concept turned up or down. */
   function change(title: string, steering: Steering) {
     // Keep the normal answer coming for comparison, but drop any earlier change.
     for (const stream of streams.current.splice(1)) stream.abort();
-    void start(asked, title, runs.slice(0, 1), steering);
+    void start(asked, title, runs.slice(0, 1), { prompt: asked, steering });
   }
 
   const inspectWord = useCallback(

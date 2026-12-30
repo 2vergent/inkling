@@ -31,6 +31,8 @@ from brain.look_back import Leaning, LookBack, question_words
 # Only strong concepts can be main ones, however large a faint one's effect.
 CONTENDERS_PER_LAYER = 6
 SHOWN_PER_LAYER = 2
+# Room for the model to finish a short story or explanation by itself.
+MAX_ANSWER_TOKENS = 160
 
 
 @dataclass(frozen=True)

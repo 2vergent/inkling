@@ -1,4 +1,4 @@
-import { conceptKey, DEPTHS, type ConceptRef } from "./catalogue";
+import { conceptKey, DEPTHS, MODELS, type ConceptRef, type ModelId } from "./catalogue";
 import { CoverageNote } from "./CoverageNote";
 import { topLeanings } from "./lookBack";
 import { percent } from "./percent";
@@ -8,6 +8,7 @@ import type { Frame } from "./think";
 import { WORD_STAGE } from "./timeline";
 
 interface Props {
+  model: ModelId;
   frame: Frame;
   seen: SeenPiece[];
   stage: number;
@@ -16,7 +17,7 @@ interface Props {
 }
 
 /** The path from the first layers down to the word, revealed in step with the 3D view. */
-export function NowPanel({ frame, seen, stage, onHover, onOpen }: Props) {
+export function NowPanel({ model, frame, seen, stage, onHover, onOpen }: Props) {
   const reading = frame.phase === "reading";
   const landed = reading || stage >= WORD_STAGE;
   const leanings = topLeanings(frame.leaned_on);
@@ -27,7 +28,7 @@ export function NowPanel({ frame, seen, stage, onHover, onOpen }: Props) {
       <details className="aside">
         <summary>What are these layers?</summary>
         <p>
-          The model passes each piece through 18 layers, and these are the four we can read. In every
+          The model passes each piece through {MODELS[model].layerCount} layers, and these are the four we can read. In every
           layer, the piece picks up clues from the pieces before it, then works out a little more of
           what they mean. This design is called a transformer.
         </p>
@@ -39,13 +40,13 @@ export function NowPanel({ frame, seen, stage, onHover, onOpen }: Props) {
       </details>
       <ol className="path">
         {DEPTHS.map((depth, i) => (
-          <li key={depth.layer} className={i <= stage ? "" : "waiting"} style={{ color: depth.color }}>
+          <li key={depth.name} className={i <= stage ? "" : "waiting"} style={{ color: depth.color }}>
             <h3>
-              {depth.name} <small>layer {depth.layer}</small>
+              {depth.name} <small>layer {depth.layers[model]}</small>
             </h3>
             {i <= stage &&
               frame.concepts
-                .filter((concept) => concept.layer === depth.layer)
+                .filter((concept) => concept.layer === depth.layers[model])
                 .map((concept) => (
                   <button
                     key={conceptKey(concept)}

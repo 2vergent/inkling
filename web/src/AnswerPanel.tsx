@@ -1,4 +1,4 @@
-import { conceptKey, DEPTHS, type ConceptRef } from "./catalogue";
+import { conceptKey, DEPTHS, depthStage, type ConceptRef } from "./catalogue";
 import { percent } from "./percent";
 import type { AnswerWord, Theme } from "./wholeAnswer";
 
@@ -91,6 +91,6 @@ export function AnswerPanel({ words, themes, complete, cutOff, onInspect, onHove
 }
 
 function Depth({ layer }: { layer: number }) {
-  const depth = DEPTHS.find((known) => known.layer === layer);
+  const depth = DEPTHS[depthStage(layer)];
   return <span className="depth-dot" style={{ background: depth?.color }} title={depth?.name} />;
 }

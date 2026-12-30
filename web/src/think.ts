@@ -62,6 +62,12 @@ export interface Steering extends ConceptRef {
   level: number;
 }
 
+/** Worked out by the server as we watch. */
+export interface LiveQuestion {
+  prompt: string;
+  steering: Steering | null;
+}
+
 export interface ConceptDetails {
   examples: { before: string; peak: string; after: string }[];
   promotes: string[];
@@ -76,25 +82,27 @@ type StreamEvent =
   | { type: "done"; seconds: number; cut_off: boolean };
 
 /**
- * Streams the model's run: `onPrompt` once with everything it is given, then `onFrame` for each
+ * Plays the model's run, live or from a recording: `onPrompt` once with everything it is given, then `onFrame` for each
  * word piece as it is worked out.
  * Resolves to whether the answer hit the length limit before the model chose to stop.
  */
 export async function think(
-  prompt: string,
-  steering: Steering | null,
+  source: LiveQuestion | { recording: string },
   onPrompt: (pieces: PromptPiece[]) => void,
   onFrame: (frame: PieceFrame) => void,
   signal: AbortSignal,
 ): Promise<boolean> {
-  const response = await fetch("/api/think", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ prompt, steering }),
-    signal,
-  });
+  const response =
+    "recording" in source
+      ? await fetch(source.recording, { signal })
+      : await fetch("/api/think", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(source),
+          signal,
+        });
   if (!response.ok || !response.body) {
-    throw new Error(`The model server answered with status ${response.status}`);
+    throw new Error(`${response.url} answered with status ${response.status}`);
   }
   const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
   let pending = "";
@@ -111,7 +119,7 @@ export async function think(
       else ending = event;
     }
   }
-  if (!ending) throw new Error("The model server stopped before the answer was complete");
+  if (!ending) throw new Error(`${response.url} stopped before the answer was complete`);
   return ending.cut_off;
 }
 

@@ -47,6 +47,12 @@ export function Reality() {
           they fire on almost everything or nobody could name them well. Each word shows its own
           figure.
         </p>
+        <p>
+          Some example questions were also given to a bigger model, Gemma 3 1B, with about a billion
+          settings and 26 layers. It is too heavy to run live here, so both models' answers to those
+          questions were recorded and are replayed unchanged. The two models learned different
+          patterns, so each has its own network: a dot in the same place doesn't mean the same thing.
+        </p>
         <p>Labels were written by another AI, and some are wrong.</p>
       </dialog>
     </>

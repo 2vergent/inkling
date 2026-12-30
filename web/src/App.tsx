@@ -2,13 +2,23 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnswerPanel } from "./AnswerPanel";
 import { AskBox } from "./AskBox";
 import { BrainView } from "./BrainView";
-import { conceptKey, loadCatalogue, type Catalogue, type Concept, type ConceptRef, type Focus } from "./catalogue";
+import {
+  conceptKey,
+  loadCatalogue,
+  type Catalogue,
+  type Concept,
+  type ConceptRef,
+  type Focus,
+  type ModelId,
+} from "./catalogue";
 import { ConceptCard, type Change } from "./ConceptCard";
 import { ConceptSearch } from "./ConceptSearch";
+import { ModelSwitch } from "./ModelSwitch";
 import { NowPanel } from "./NowPanel";
 import { piecesSeen } from "./pieces";
 import { PlaybackControls } from "./PlaybackControls";
 import { Reality } from "./Reality";
+import { isRecorded } from "./recordings";
 import type { BrainScene } from "./scene/BrainScene";
 import { SidePanel } from "./SidePanel";
 import { Trail } from "./Trail";
@@ -24,7 +34,9 @@ const levelUp = (focus: Focus | null): Focus | null =>
   focus?.concept ? { region: focus.region, concept: null } : null;
 
 export function App() {
+  const [model, setModel] = useState<ModelId>("270m");
   const [catalogue, setCatalogue] = useState<Catalogue | null>(null);
+  const latestQuestion = useRef(0);
   const [loadFailure, setLoadFailure] = useState<Failure | null>(null);
   const [focus, setFocus] = useState<Focus | null>(null);
   const [hovered, setHovered] = useState<ConceptRef | null>(null);
@@ -78,7 +90,7 @@ export function App() {
 
   const load = useCallback(() => {
     setLoadFailure(null);
-    loadCatalogue().then(setCatalogue, (cause: Error) =>
+    loadCatalogue("270m").then(setCatalogue, (cause: Error) =>
       setLoadFailure({ message: cause.message, retry: load }),
     );
   }, []);
@@ -95,6 +107,24 @@ export function App() {
   function watchWholeMind() {
     setFocus(null);
     setExpanded(false);
+  }
+
+  /** Switches the network and the answer together, since each model has its own concepts. */
+  async function askModel(question: string, wanted: ModelId) {
+    const number = ++latestQuestion.current;
+    setLoadFailure(null);
+    try {
+      const itsCatalogue = await loadCatalogue(wanted);
+      // Something else was asked while this map was loading.
+      if (number !== latestQuestion.current) return;
+      setHovered(null);
+      watchWholeMind();
+      setCatalogue(itsCatalogue);
+      setModel(wanted);
+      ask(question, wanted);
+    } catch (cause) {
+      setLoadFailure({ message: (cause as Error).message, retry: () => void askModel(question, wanted) });
+    }
   }
 
   function changeConcept({ layer, index, label }: Concept, { name, level }: Change) {
@@ -131,7 +161,14 @@ export function App() {
       </header>
       <Trail regions={catalogue.regions} focus={focus} onFocus={setFocus} />
       <footer className="dock" ref={dock}>
-        {failure && <FailureNote failure={failure} />}
+        {(loadFailure ?? failure) && <FailureNote failure={(loadFailure ?? failure)!} />}
+        {run && (
+          <ModelSwitch
+            model={model}
+            recorded={isRecorded(asked)}
+            onChoose={(wanted) => void askModel(asked, wanted)}
+          />
+        )}
         {!run && <p className="hint">Watch a real AI read your question and pick each word. Or open any dot to see what it responds to.</p>}
         {run && (
           <div className="transcript">
@@ -169,7 +206,7 @@ export function App() {
             onPlay={watchWholeMind}
           />
         )}
-        <AskBox showExamples={!run} onAsk={ask} />
+        <AskBox showExamples={!run} onAsk={(question) => void askModel(question, "270m")} />
       </footer>
       {(opened || frame) && (
         <SidePanel
@@ -182,7 +219,13 @@ export function App() {
               concept={opened}
               regionName={catalogue.regions[opened.region]!}
               frame={frame}
-              canChange={asked !== ""}
+              changeBlocked={
+                asked === ""
+                  ? "Ask a question first, then turn this up or down and compare the answers."
+                  : model === "270m"
+                    ? null
+                    : "Only the small model runs live, so only its concepts can be changed."
+              }
               onClose={() => setFocus(levelUp)}
               onOpen={open}
               onChange={changeConcept}
@@ -212,6 +255,7 @@ export function App() {
               ) : (
                 frame && (
                   <NowPanel
+                    model={model}
                     frame={frame}
                     seen={piecesSeen(run!, playback.frame, playback.stage >= WORD_STAGE)}
                     stage={playback.stage}

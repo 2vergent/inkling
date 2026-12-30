@@ -1,8 +1,8 @@
 import * as THREE from "three";
-import { conceptKey, type Catalogue, type Concept, type ConceptRef, type Focus } from "../catalogue";
+import { conceptKey, depthStage, type Catalogue, type Concept, type ConceptRef, type Focus } from "../catalogue";
 import { linksOf } from "../links";
 import type { ActiveConcept, Frame, Link } from "../think";
-import { depthStage, stageStart, WORD_STAGE } from "../timeline";
+import { stageStart, WORD_STAGE } from "../timeline";
 import type { Overview } from "../wholeAnswer";
 import { CameraRig } from "./CameraRig";
 import { DotCloud } from "./DotCloud";

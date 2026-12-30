@@ -1,18 +1,20 @@
-"""Builds web/public/catalogue.json: every usable concept with its label, statistics and 3D position.
+"""Builds web/public/catalogue-<model>.json: every usable concept with its label, statistics and 3D position.
 
 Position comes from the meaning of the label, so nearby dots mean similar things.
-Run after scripts.build_examples and scripts.find_chat_noise: python -m scripts.build_catalogue
+Run after scripts.build_examples and scripts.find_chat_noise: python -m scripts.build_catalogue [270m | 1b]
 """
 
 import gzip
 import json
 import sqlite3
+import sys
 from concurrent.futures import ProcessPoolExecutor
+from itertools import repeat
 from pathlib import Path
 
 import numpy as np
 
-from brain.assets import CATALOGUE_PATH, CHAT_NOISE_PATH, EXAMPLES_PATH, LAYERS, models_dir
+from brain.assets import EXAMPLES_PATH, MODELS, StudiedModel
 from scripts.region_names import REGION_NAMES
 
 # Concepts firing on more than this share of tokens are formatting or grammar noise.
@@ -37,18 +39,18 @@ def is_informative(label: str, grounding: float) -> bool:
     return not is_word_list or grounding >= MIN_LIST_GROUNDING
 
 
-def read_layer(layer: int) -> tuple[list[dict], np.ndarray]:
+def read_layer(studied: StudiedModel, layer: int) -> tuple[list[dict], np.ndarray]:
     stats = {
         int(row["index"]): (row["frac_nonzero"], row["maxActApprox"])
-        for row in read_rows(models_dir() / "neuronpedia-stats" / str(layer))
+        for row in read_rows(studied.neuronpedia_dir("stats", layer))
     }
-    noise = {i for la, i in json.loads(CHAT_NOISE_PATH.read_text("utf-8")) if la == layer}
+    noise = {i for la, i in json.loads(studied.chat_noise_path.read_text("utf-8")) if la == layer}
     with sqlite3.connect(EXAMPLES_PATH) as database:
         grounding = dict(
             database.execute("SELECT idx, grounding FROM examples WHERE layer = ?", (layer,))
         )
     concepts, embeddings, seen = [], [], set()
-    for row in read_rows(models_dir() / "neuronpedia-labels" / str(layer)):
+    for row in read_rows(studied.neuronpedia_dir("labels", layer)):
         index = int(row["index"])
         density, max_activation = stats[index]
         label = (row["description"] or "").strip()
@@ -125,17 +127,19 @@ def place(vectors: np.ndarray, region: np.ndarray, centres: np.ndarray) -> np.nd
     return positions
 
 
-def main() -> None:
-    with ProcessPoolExecutor(max_workers=len(LAYERS)) as pool:
-        layers = list(pool.map(read_layer, LAYERS))
+def main(model_name: str = "270m") -> None:
+    studied = MODELS[model_name]
+    region_names = REGION_NAMES[studied.name]
+    with ProcessPoolExecutor(max_workers=len(studied.layers)) as pool:
+        layers = list(pool.map(read_layer, repeat(studied), studied.layers))
     concepts = [concept for layer_concepts, _ in layers for concept in layer_concepts]
     vectors = np.vstack([embeddings for _, embeddings in layers])
     vectors /= np.linalg.norm(vectors, axis=1, keepdims=True)
 
-    region, centres = cluster(vectors, len(REGION_NAMES))
+    region, centres = cluster(vectors, len(region_names))
     positions = place(vectors, region, centres)
     closeness = (vectors * centres[region]).sum(axis=1)
-    for number, name in enumerate(REGION_NAMES):
+    for number, name in enumerate(region_names):
         members = np.flatnonzero(region == number)
         typical = members[closeness[members].argsort()[::-1][:400:45]]
         print(f"\n[{number}] {name} ({len(members)})")
@@ -144,13 +148,13 @@ def main() -> None:
     for concept, number, position in zip(concepts, region, positions):
         concept["region"] = int(number)
         concept["at"] = [round(float(value), 3) for value in position]
-    CATALOGUE_PATH.parent.mkdir(parents=True, exist_ok=True)
-    CATALOGUE_PATH.write_text(
-        json.dumps({"regions": REGION_NAMES, "concepts": concepts}, ensure_ascii=False),
+    studied.catalogue_path.parent.mkdir(parents=True, exist_ok=True)
+    studied.catalogue_path.write_text(
+        json.dumps({"regions": region_names, "concepts": concepts}, ensure_ascii=False),
         encoding="utf-8",
     )
-    print(f"\nWrote {len(concepts)} concepts to {CATALOGUE_PATH}")
+    print(f"\nWrote {len(concepts)} concepts to {studied.catalogue_path}")
 
 
 if __name__ == "__main__":
-    main()
+    main(*sys.argv[1:])

@@ -16,7 +16,7 @@ answer. The concepts active inside it light up in a 3D network, with measured li
 
 **State:** a working proof of concept on the laptop. Not hosted. The Git repository is local only.
 
-**Next step:** ADR-28, test the 1B model against 270M (needs a 2.8 GB download).
+**Next step:** the guided story, then share links (ADR-24).
 
 ### Run it
 
@@ -32,7 +32,7 @@ npm --prefix D:\gitrepos\llm-brain\web run dev
 
 ### Check it
 
-From `D:\gitrepos\llm-brain`. Last full run: 39 Python and 34 web tests passed, and the build succeeded.
+From `D:\gitrepos\llm-brain`. Last full run: 39 Python and 50 web tests passed, and the build succeeded.
 
 ```powershell
 & "D:\Installed Apps\llm-brain\venv\Scripts\python.exe" -X utf8 -m pytest -q -p no:cacheprovider
@@ -55,12 +55,14 @@ npm --prefix web run build
 | `brain/server.py` | HTTP edge: `POST /api/think` (one JSON line per word piece), `GET /api/concepts/{layer}/{index}` |
 | `brain/generate.py` | Runs the model word by word and measures effects |
 | `brain/layer_taps.py` | Reads and alters the hidden state at the four layers |
+| `brain/answer_events.py` | One answer as JSON lines, shared by the live stream and the recordings |
 | `brain/links.py` | Pure logic: which concepts and links to show |
 | `brain/look_back.py` | Hides each question word in its own parallel run, to see which mattered |
 | `brain/concepts.py` | Pure maths: hidden state to concepts and back |
 | `brain/assets.py` | Finds and loads the model files (`BRAIN_MODELS_DIR` overrides the folder) |
 | `scripts/` | Builds the data files, plus probes for judging prompts and boosts |
 | `web/src/useRuns.ts`, `usePlayback.ts`, `timeline.ts` | Answers received, and the pace they play at |
+| `web/src/recordedQuestions.json`, `recordings.ts` | Which questions both models were recorded answering |
 | `web/src/wholeAnswer.ts` | Pure logic for the end-of-answer summary |
 | `web/src/pieces.ts` | Pure logic for what the model can see at each step |
 | `web/src/lookBack.ts` | Pure logic for the "Leaned most on" list |
@@ -69,12 +71,17 @@ npm --prefix web run build
 
 ### Rebuild the data
 
-`web/public/catalogue.json` and `data/examples.sqlite` are generated and ignored by Git, so a fresh
-clone needs both. From the project folder, using the Python above, in this order:
+`web/public/catalogue-<model>.json` and `data/examples.sqlite` are generated and ignored by Git, so a fresh
+clone needs them. From the project folder, using the Python above, in this order, once with `270m` and once
+with `1b` as the last word:
 
 1. `python -m scripts.build_examples`
 2. `python -m scripts.find_chat_noise`
 3. `python -m scripts.build_catalogue`
+
+To record answers, add the question to `web/src/recordedQuestions.json`, then run
+`python -m scripts.record_answers` with the model name and, optionally, question ids. Record again after
+any change to a frame's fields or to a catalogue.
 
 `scripts/region_names.py` is written by hand to match the clusters. Re-check it if the data, seed or
 region count changes.
@@ -85,6 +92,7 @@ Source files, under `D:\Installed Apps\llm-brain\models`:
 |---|---|
 | `gemma-3-270m-it` | Hugging Face mirror `unsloth/gemma-3-270m-it` |
 | `gemma-scope-2-270m-it` | Hugging Face `google/gemma-scope-2-270m-it`, `resid_post/layer_N_width_16k_l0_medium/params.safetensors`, saved as `layer_N.safetensors` |
+| `gemma-3-1b-it`, `gemma-scope-2-1b-it`, `neuronpedia-1b-labels`, `-stats`, `-examples` | The 1B versions of the same sources, layers 7, 13, 17 and 22. Needed only to rebuild 1B's network or record its answers |
 | `neuronpedia-labels`, `-stats`, `-examples` | Neuronpedia's public dataset bucket; every address is in each folder's `urls.txt` |
 
 ## Decisions
@@ -216,7 +224,7 @@ The 8 seconds is hidden while the question plays, but shows if a visitor skips t
 - **Rejected:** arcs from the question to the new word, because the question sits in a small scrolling box. Hiding words only at the current step, because the model has often absorbed them already. Including the answer's own words, which cost 0.15 to 0.7 s per word that way and grew with length.
 
 #### ADR-21: Recorded answers for the example questions
-**Proposed, after ADR-20, 25 and 26.** They start instantly, keep working when the VM is busy, and are the base for share links and a guided story.
+**Accepted; built as ADR-29.** They start instantly, keep working when the VM is busy, and are the base for share links and a guided story.
 - **Why after:** recordings made now would lack the look-back data, and possibly fields the other two need.
 
 #### ADR-22: Two small honesty extras
@@ -264,38 +272,60 @@ The 8 seconds is hidden while the question plays, but shows if a visitor skips t
 - **Leave out:** attention heads, matrices and vector maths. Transformer Explainer teaches those well; link to it instead.
 
 #### ADR-28: A bigger model for recorded answers, the small one live
-**Proposed, pending a test.** Keep Gemma 3 270M for live questions, and use a bigger model for the recorded answers in ADR-21.
-- **Why:** recording happens once, so it can be slow, and visitors still see real activity. It also allows a comparison: the same question asked to both, showing where the small one goes wrong.
+**Tested; superseded by ADR-29.** The idea was to keep Gemma 3 270M for live questions and use a bigger model alone for the recorded answers in ADR-21.
+- **Why it was considered:** recording happens once, so it can be slow, and visitors still see real activity. It also allows a comparison: the same question asked to both, showing where the small one goes wrong.
 
 | | 270M (now) | 1B | 4B | 12B and 27B |
 |---|---|---|---|---|
 | Layers | 18 | 26 | 34 | 48 for 12B |
 | Layers with published labels | 5, 9, 12, 15 | 7, 13, 17, 22 | 9, 17, 22, 29 | 4 for 12B, 5 for 27B |
-| Memory | 2.4 GB | about 5 to 6 GB | about 17 GB | far more than the laptop has |
-| Time per word | 0.5 s | about 2 s | about 7 s | needs a rented GPU |
+| Memory | 2.4 GB | 5.4 GB | about 17 GB | far more than the laptop has |
+| Time per word | 0.5 s | 1.8 s | about 7 s | needs a rented GPU |
 
-The 270M memory and time are measured on the laptop. **The others are estimates**, scaled from model size at full precision (float32).
+The 270M and 1B figures are measured on the laptop. **The others are estimates**, scaled from model size at full precision (float32).
 
-- **Gains:** better answers, and possibly clearer concepts. Labels are still AI-written.
-- **No gain in looks:** still four depths and about the same number of dots.
-- **Playback:** 1B should keep up at 1× (3 s per word), but not at 2× or 4×. Look-back adds a little more.
-- **Laptop:** 16 GB of memory, so 4B doesn't fit at full precision. The 4 GB GTX 1650 might speed up 1B; not tested, and the installed PyTorch is CPU-only.
-- **VM:** 1B breaks the 4 GB cap in ADR-19, and 2 ARM cores may be too slow.
-- **Work:** new concept files, rebuilt dots, renamed regions, new layer numbers in `brain/assets.py` and `web/src/catalogue.ts`, and boosting checked again.
-- **Test first:** run about 10 of our questions through 1B and 270M, comparing answers, concepts and speed. If 1B isn't clearly better, stay with 270M. The download is about 3 GB into `D:\Installed Apps`, and the app doesn't change.
+**1B against 270M**, measured with the same questions and the same concept filter:
+
+| | 270M | 1B |
+|---|---|---|
+| Easy facts right | 22 of 24 | 24 of 24 |
+| Harder questions right | 17 of 24 | 22 of 24 |
+| "What is the capital of France?" | 8 pieces | 39 pieces |
+| Time per answer word | 0.7 s | 1.8 s |
+| Slowest word | 0.85 s | 2.7 s |
+| Peak memory | 2.2 GB | 5.4 GB |
+| Activity the dots explain, typical answer word | 22% | 24% |
+| Activity all extracted concepts explain | 89% | 81% |
+| Dots per word | 63 | 69 |
+
+- **Answers:** 1B knows more and reasons better. It also pads short answers, sometimes with invented facts: it called Romeo and Juliet "a collaborative work" and the giant panda the tallest animal.
+- **Concepts:** no clearer. Both have good labels ("honey and bees") and odd ones ("thin spagheti").
+- **Why not 1B alone:** 270M already gets the page's three factual examples right, in short answers that suit 3 s per word. The picture, which is the point of the page, gains nothing. Recordings would also need a second set of dots, regions and labels.
+- **What would change this:** wanting the page to compare a small and a bigger model, or 270M failing on questions chosen for the recordings.
+- **Limits of the test:** 48 questions, one run each, most marked by keyword. The concept filter skipped the passage check (ADR-6 data not downloaded for 1B), for both models. Boosting was not tried on 1B, nor was the GPU or VM. 1B's readings matched Neuronpedia's within 1% on 16 samples.
 - **Also seen:** Gemma 2 2B (`gemma-2-2b`) has published concepts for all 26 of its layers. It is the base model, not trained to chat, so it would suit finishing a sentence better than answering questions. Not evaluated.
 
 #### ADR-29: The project is called Inkling
 **Accepted.** An inkling is a thought just starting to form, which is what the page shows. It is one word, easy to say, and not tied to one model.
 - **Consequence:** the folder stays `llm-brain`, because saved paths depend on it. The page heading has not changed.
 
+#### ADR-29: Both models recorded, with a toggle
+**Accepted.** All seven example questions are recorded with both models, and "Small model / Bigger model" switches between them. Typed questions and boosts always run live on 270M.
+- **Why:** it shows what a bigger model changes, on the same question, while the live service stays small.
+- **Where they differ most:** "A train leaves at 3 pm and arrives at 7 pm. How long is the trip?" (270M says 10 hours; 1B works out 4) and "Which animal is the tallest?" (270M says giraffe; 1B says giant panda).
+- **Cut off:** 1B reaches the 160-piece limit on the tallest animal and the weekend questions, and the page says so.
+- **Two networks:** the models learned different concepts, so the whole network, its regions and its links change with the toggle. 1B has 56,990 dots in ten regions, named by hand.
+- **Format:** a recording is the live stream saved to a file, so the page plays both with the same code.
+- **Layer numbers:** no studied layer number appears in both models, so layer and index still identify a concept. Adding a third model would need this checked.
+- **Unchanged answers:** recordings are never edited, so 1B's `$\boxed{4}$` shows as it was written.
+- **Costs:** recording all seven took about 18 minutes with 1B and 4 with 270M. The files are 0.05 to 0.73 MB each compressed, and 1B's network is 1.7 MB. The page pauses for about a second at each switch while it redraws the network.
+
 ## Open questions
 
 1. **Does the look-back view (ADR-20) read well?**
 2. **Is "Inkling" free to use?** Not checked. Check the domain and similar products before share links and hosting.
 3. **Main goal: career, audience or income?** Recommended: audience.
-4. **Download Gemma 3 1B and run the comparison in ADR-28?** Recommended: yes, before recording any answers.
-5. **Put the repository on GitHub?** It is local only for now.
+4. **Put the repository on GitHub?** It is local only for now.
 
 ## Not tested yet
 

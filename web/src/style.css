@@ -161,6 +161,12 @@ form input { flex: 1; min-width: 0; height: 36px; border: 0; outline: 0; backgro
 .view-switch { display: grid; grid-template-columns: 1fr 1fr; padding: 3px; margin-bottom: 14px; border-radius: 12px; background: var(--ground); }
 .view-switch button { padding: 5px; background: none; font-size: 14px; color: var(--soft); }
 .view-switch [aria-pressed="true"] { background: var(--violet); color: #fff; }
+.view-switch button:disabled { opacity: 0.45; cursor: default; }
+.model-switch { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.model-switch .view-switch { flex: none; margin: 0; }
+.model-switch .view-switch button { padding: 5px 12px; }
+.model-switch small { flex: 1; min-width: 200px; font-size: 13px; }
+.examples small { margin-left: 6px; font-size: 12px; color: var(--gold); }
 .answer-words button { display: block; width: 100%; padding: 4px 10px; background: none; font-size: 14px; text-align: left; }
 .answer-words button:hover { background: var(--raised); }
 .answer-words .decisive { margin: 4px 0; padding: 6px 10px 8px; background: var(--raised); }

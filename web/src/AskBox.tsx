@@ -1,7 +1,10 @@
 import { useState, type FormEvent } from "react";
 import { Icon } from "./Icon";
+import { isRecorded } from "./recordings";
 
 const EXAMPLES = [
+  "A train leaves at 3 pm and arrives at 7 pm. How long is the trip?",
+  "Which animal is the tallest?",
   "Who wrote Romeo and Juliet?",
   "What is the capital of France?",
   "What is 7 plus 5?",
@@ -32,6 +35,7 @@ export function AskBox({ showExamples, onAsk }: Props) {
           {EXAMPLES.map((example) => (
             <button key={example} onClick={() => onAsk(example)}>
               {example}
+              {isRecorded(example) && <small>2 models</small>}
             </button>
           ))}
         </div>

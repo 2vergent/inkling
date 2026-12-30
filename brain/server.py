@@ -6,22 +6,18 @@ Run: python -m uvicorn brain.server:app --port 8000
 import asyncio
 import json
 import sqlite3
-import time
 from contextlib import asynccontextmanager, closing
-from dataclasses import asdict
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
+from brain.answer_events import answer_events
 from brain.assets import EXAMPLES_PATH, load_catalogue, load_dictionaries, load_language_model
-from brain.generate import Brain, Steering
+from brain.generate import MAX_ANSWER_TOKENS, Brain, Steering
 from brain.passages import without_markers
 from brain.promoted_words import related_words
-
-# Room for the model to finish a short story or explanation by itself.
-MAX_ANSWER_TOKENS = 160
 
 
 class SteeringRequest(BaseModel):
@@ -57,7 +53,7 @@ async def think(body: ThinkRequest, request: Request) -> StreamingResponse:
             404, f"No concept #{steering.index} in layer {steering.layer}; expected one from the catalogue"
         )
     return StreamingResponse(
-        stream_frames(brain, body.prompt, steering), media_type="application/x-ndjson"
+        stream_answer(brain, body.prompt, steering), media_type="application/x-ndjson"
     )
 
 
@@ -77,24 +73,12 @@ def concept_details(layer: int, index: int) -> dict:
     }
 
 
-async def stream_frames(brain: Brain, prompt: str, steering: Steering | None):
+async def stream_answer(brain: Brain, prompt: str, steering: Steering | None):
     async with one_at_a_time:
-        started = time.perf_counter()
-        frames = brain.think(prompt, MAX_ANSWER_TOKENS, steering)
-        answered = 0
-        prompt_pieces = [asdict(piece) for piece in brain.prompt_pieces(prompt)]
-        yield json.dumps({"type": "prompt", "pieces": prompt_pieces}) + "\n"
+        events = answer_events(brain, prompt, MAX_ANSWER_TOKENS, steering)
         try:
-            while (frame := await run_in_threadpool(next, frames, None)) is not None:
-                answered += frame.phase == "answering"
-                yield json.dumps({"type": "frame", **asdict(frame)}) + "\n"
+            while (line := await run_in_threadpool(next, events, None)) is not None:
+                yield line
         finally:
-            # Also runs when the visitor leaves mid-answer, which removes the hooks.
-            frames.close()
-        # Lets the page tell a finished answer from a dropped connection.
-        done = {
-            "type": "done",
-            "seconds": round(time.perf_counter() - started, 2),
-            "cut_off": answered == MAX_ANSWER_TOKENS,
-        }
-        yield json.dumps(done) + "\n"
+            # Also runs when the visitor leaves mid-answer.
+            events.close()

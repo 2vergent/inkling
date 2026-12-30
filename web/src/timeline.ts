@@ -13,8 +13,6 @@ export const stageStart = (stage: number) => stage / STAGE_COUNT;
 export const stageAt = (progress: number) =>
   Math.min(WORD_STAGE, Math.floor(progress * STAGE_COUNT));
 
-export const depthStage = (layer: number) => DEPTHS.findIndex((depth) => depth.layer === layer);
-
 export interface Position {
   frame: number;
   /** 0–1 through the current word. */

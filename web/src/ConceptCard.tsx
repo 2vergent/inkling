@@ -22,15 +22,15 @@ interface Props {
   concept: Concept;
   regionName: string;
   frame: Frame | undefined;
-  /** Changing a concept replays a question, so one must have been asked. */
-  canChange: boolean;
+  /** Why this concept can't be changed now, if it can't. */
+  changeBlocked: string | null;
   onClose: () => void;
   onOpen: (concept: ConceptRef) => void;
   onChange: (concept: Concept, change: Change) => void;
 }
 
 /** What is inside one dot: the text that wakes it, what it promotes and what it is wired to. */
-export function ConceptCard({ concept, regionName, frame, canChange, onClose, onOpen, onChange }: Props) {
+export function ConceptCard({ concept, regionName, frame, changeBlocked, onClose, onOpen, onChange }: Props) {
   const [details, setDetails] = useState<ConceptDetails | null>(null);
   const [error, setError] = useState("");
 
@@ -80,11 +80,9 @@ export function ConceptCard({ concept, regionName, frame, canChange, onClose, on
 
       <h3>Change it</h3>
       <p className="hint">
-        {canChange
-          ? "Answers the same question again. You can ask a new one first."
-          : "Ask a question first, then turn this up or down and compare the answers."}
+        {changeBlocked ?? "Answers the same question again. You can ask a new one first."}
       </p>
-      {canChange && (
+      {!changeBlocked && (
         <div className="changes">
           {CHANGES.map((change) => (
             <button key={change.name} onClick={() => onChange(concept, change)}>

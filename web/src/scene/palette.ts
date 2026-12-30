@@ -2,7 +2,9 @@ import * as THREE from "three";
 import { DEPTHS } from "../catalogue";
 
 const colors = new Map<number, THREE.Color>(
-  DEPTHS.map((depth) => [depth.layer, new THREE.Color(depth.color)]),
+  DEPTHS.flatMap(({ color, layers }) =>
+    Object.values(layers).map((layer) => [layer, new THREE.Color(color)] as const),
+  ),
 );
 
 export function depthColor(layer: number): THREE.Color {

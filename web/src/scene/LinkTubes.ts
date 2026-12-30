@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import type { Link } from "../think";
-import { depthStage, stageStart, WORD_STAGE } from "../timeline";
+import { depthStage } from "../catalogue";
+import { stageStart, WORD_STAGE } from "../timeline";
 import { linkColor, linkCurve } from "./linkShape";
 
 const PULSES_PER_LINK = 3;

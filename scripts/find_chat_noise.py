@@ -1,15 +1,16 @@
 """Finds concepts that fire because of the chat format, whatever the question is about.
 
 They would light up on every answer and explain nothing, so the catalogue leaves them out.
-Run: python -m scripts.find_chat_noise
+Run: python -m scripts.find_chat_noise [270m | 1b]
 """
 
 import json
+import sys
 from collections import Counter
 
 import torch
 
-from brain.assets import CHAT_NOISE_PATH, load_dictionaries, load_language_model
+from brain.assets import MODELS, load_dictionaries, load_language_model
 from brain.generate import encode_prompt, question_span
 
 PROMPTS = [
@@ -32,9 +33,10 @@ ANY_WORD_SHARE = 0.12
 
 
 @torch.inference_mode()
-def main() -> None:
-    tokenizer, model = load_language_model()
-    dictionaries = load_dictionaries()
+def main(model_name: str = "270m") -> None:
+    studied = MODELS[model_name]
+    tokenizer, model = load_language_model(studied)
+    dictionaries = load_dictionaries(studied)
     first_word, any_word, words = Counter(), Counter(), 0
     for prompt in PROMPTS:
         ids = encode_prompt(tokenizer, prompt)
@@ -50,9 +52,9 @@ def main() -> None:
                     any_word[layer, index] += count
     noise = {key for key, count in first_word.items() if count / len(PROMPTS) >= SAME_SPOT_SHARE}
     noise |= {key for key, count in any_word.items() if count / words >= ANY_WORD_SHARE}
-    CHAT_NOISE_PATH.write_text(json.dumps(sorted(noise)), encoding="utf-8")
+    studied.chat_noise_path.write_text(json.dumps(sorted(noise)), encoding="utf-8")
     print(f"{len(noise)} noisy concepts from {len(PROMPTS)} prompts and {words} words")
 
 
 if __name__ == "__main__":
-    main()
+    main(*sys.argv[1:])
