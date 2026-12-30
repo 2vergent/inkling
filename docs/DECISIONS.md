@@ -16,7 +16,7 @@ answer. The concepts active inside it light up in a 3D network, with measured li
 
 **State:** a working proof of concept on the laptop. Not hosted. The Git repository is local only.
 
-**Next step:** the user looks at the look-back view (ADR-20), then ADR-25.
+**Next step:** ADR-22, all links for a clicked dot and the "concepts explain" figure.
 
 ### Run it
 
@@ -32,7 +32,7 @@ npm --prefix D:\gitrepos\llm-brain\web run dev
 
 ### Check it
 
-From `D:\gitrepos\llm-brain`. Last full run: 34 Python and 28 web tests passed, and the build succeeded.
+From `D:\gitrepos\llm-brain`. Last full run: 36 Python and 32 web tests passed, and the build succeeded.
 
 ```powershell
 & "D:\Installed Apps\llm-brain\venv\Scripts\python.exe" -X utf8 -m pytest -q -p no:cacheprovider
@@ -62,6 +62,7 @@ npm --prefix web run build
 | `scripts/` | Builds the data files, plus probes for judging prompts and boosts |
 | `web/src/useRuns.ts`, `usePlayback.ts`, `timeline.ts` | Answers received, and the pace they play at |
 | `web/src/wholeAnswer.ts` | Pure logic for the end-of-answer summary |
+| `web/src/pieces.ts` | Pure logic for what the model can see at each step |
 | `web/src/lookBack.ts` | Pure logic for the "Leaned most on" list |
 | `web/src/scene/` | Three.js drawing: dots, glow, links, labels, camera |
 | `web/src/Reality.tsx` | The "What's really happening?" text. Update it whenever the picture changes |
@@ -233,25 +234,26 @@ The 8 seconds is hidden while the question plays, but shows if a visitor skips t
 - **Outline for the guided story:** your text is cut into pieces → the model reads them in context → concepts light up layer by layer → it scores the next piece → it repeats.
 
 #### ADR-25: Show the cuts (tokenizer)
-**Proposed, after ADR-20.** Show where text is split into pieces, each with an ID number.
+**Accepted.** "Show the cuts" boxes every piece of the question and answer, each with its ID number. It is off at first, to keep the text easy to read.
 - **Why:** words already play piece by piece, but nothing says why. It also helps explain why chatbots can struggle with spelling and counting letters.
 - **Examples from this model:** "Barnaby" is `Barn` + `aby`, "Rayleigh" is `Ray` + `leigh`, and 12 is `1` then `2`.
-- **Size:** small. The ID numbers aren't sent to the page yet.
+- **Blank pieces:** the page plays a lone space together with the next piece, but the cuts show both, because the model gets both.
 
 #### ADR-26: What it can see (context)
-**Proposed, after ADR-25.** A strip that grows with every piece, because each new piece becomes part of what the model reads next. It also shows the hidden markers around the question, which tell the model who is speaking.
+**Accepted.** "What it can see", at the top of the side panel: a strip that grows with every piece, because each new piece becomes part of what the model reads next. It also shows the hidden markers around the question, which tell the model who is speaking.
 - **Why:** beginners learn that the model has no other memory of the conversation, and that each question here starts fresh.
-- **Size:** small to medium. The markers aren't sent to the page yet.
+- **Timing:** a chosen word joins only once it lands, because the model chose it without seeing it.
+- **Consequence:** on phones the strip is inside the pull-up sheet, so it isn't seen growing unless the sheet is open.
 
 #### ADR-27: Teach each idea where it happens
-**Proposed.** No textbook section.
+**Accepted.** No textbook section.
 
 | Idea | Where it is taught |
 |---|---|
 | Tokenizer | ADR-25 |
 | Context | ADR-26 and ADR-20 |
 | Attention | ADR-20 shows its effect |
-| Transformer | A short explanation beside the Early to Final path, which shows 4 of 18 layers |
+| Transformer | "What are these layers?" above the Early to Final path, which shows 4 of 18 layers |
 | Next-word scores | Already there, as "Words it considered" |
 | Training | One line in "What's really happening?" |
 
@@ -285,7 +287,7 @@ The 270M memory and time are measured on the laptop. **The others are estimates*
 
 ## Open questions
 
-1. **Does the look-back view (ADR-20) read well?** The answer shapes ADR-25 and ADR-26.
+1. **Does the look-back view (ADR-20) read well?**
 2. **Is "Inkling" free to use?** Not checked. Check the domain and similar products before share links and hosting.
 3. **Main goal: career, audience or income?** Recommended: audience.
 4. **Download Gemma 3 1B and run the comparison in ADR-28?** Recommended: yes, before recording any answers.

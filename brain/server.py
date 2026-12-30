@@ -1,4 +1,4 @@
-"""HTTP edge: streams what the model reads and writes, one JSON line per word piece.
+"""HTTP edge: streams the whole prompt, then a JSON line per word piece read or written.
 
 Run: python -m uvicorn brain.server:app --port 8000
 """
@@ -82,6 +82,8 @@ async def stream_frames(brain: Brain, prompt: str, steering: Steering | None):
         started = time.perf_counter()
         frames = brain.think(prompt, MAX_ANSWER_TOKENS, steering)
         answered = 0
+        prompt_pieces = [asdict(piece) for piece in brain.prompt_pieces(prompt)]
+        yield json.dumps({"type": "prompt", "pieces": prompt_pieces}) + "\n"
         try:
             while (frame := await run_in_threadpool(next, frames, None)) is not None:
                 answered += frame.phase == "answering"

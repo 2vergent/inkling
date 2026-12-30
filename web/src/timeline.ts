@@ -1,5 +1,5 @@
 import { DEPTHS } from "./catalogue";
-import type { Frame } from "./think";
+import type { Frame, Piece, PieceFrame } from "./think";
 
 export const SECONDS_PER_WORD = 3;
 
@@ -31,16 +31,19 @@ export function advance(position: Position, seconds: number, speed: number, avai
 
 /**
  * Passes on only pieces with something to show. Lone spaces and line breaks have no word to
- * explain, so each becomes a space in front of the next piece.
+ * explain, so each becomes a space in front of the next piece, which still lists them.
  */
-export function joinBlanks(onFrame: (frame: Frame) => void): (frame: Frame) => void {
+export function joinBlanks(onFrame: (frame: Frame) => void): (frame: PieceFrame) => void {
   let gap = "";
-  return (frame) => {
+  let pieces: Piece[] = [];
+  return ({ piece_id, ...frame }) => {
+    pieces.push({ text: frame.text, id: piece_id });
     if (frame.text.trim() === "") {
       gap = " ";
       return;
     }
-    onFrame({ ...frame, text: gap + frame.text });
+    onFrame({ ...frame, text: gap + frame.text, pieces });
     gap = "";
+    pieces = [];
   };
 }

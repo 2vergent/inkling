@@ -1,11 +1,14 @@
 import { useEffect, useRef, type CSSProperties } from "react";
-import type { Frame, Leaning } from "./think";
+import { visibleText } from "./pieces";
+import type { Frame, Leaning, Piece, PromptPiece } from "./think";
 import { WORD_STAGE } from "./timeline";
 
 export interface Run {
   /** Identifies the run while its frames are still arriving. */
   id: object;
   title: string;
+  /** Everything the model was given; empty until the run starts. */
+  prompt: PromptPiece[];
   frames: Frame[];
   finished: boolean;
   /** Hit the length limit before the model chose to stop. */
@@ -21,15 +24,17 @@ interface Props {
   reached: number;
   /** The question words to light up. */
   leanedOn: Leaning[];
+  /** Show each piece the text was cut into, with its number. */
+  showCuts: boolean;
   onInspect: (run: number, frame: number) => void;
 }
 
-export function Transcript({ runs, active, frame, stage, reached, leanedOn, onInspect }: Props) {
+export function Transcript({ runs, active, frame, stage, reached, leanedOn, showCuts, onInspect }: Props) {
   const current = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     // Newer browsers return a promise here, which React would mistake for a clean-up function.
     void current.current?.scrollIntoView({ block: "nearest" });
-  }, [active, frame]);
+  }, [active, frame, showCuts]);
 
   const effects = new Map(leanedOn.map(({ word, effect }) => [word, effect]));
 
@@ -41,7 +46,7 @@ export function Transcript({ runs, active, frame, stage, reached, leanedOn, onIn
       <div key={run.title}>
         {runs.length > 1 && <h2>{run.title}</h2>}
         {(["reading", "answering"] as const).map((phase) => (
-          <p key={phase} className={phase}>
+          <p key={phase} className={showCuts ? `${phase} cuts` : phase}>
             {visible.map((piece, f) => {
               if (piece.phase !== phase) return null;
               const hidden = phase === "answering" && landing && f === frame;
@@ -55,7 +60,7 @@ export function Transcript({ runs, active, frame, stage, reached, leanedOn, onIn
                   aria-pressed={isActive && frame === f}
                   onClick={() => onInspect(r, f)}
                 >
-                  {hidden ? " …" : piece.text}
+                  {hidden ? " …" : showCuts ? <Cuts pieces={piece.pieces} /> : piece.text}
                 </button>
               );
             })}
@@ -64,4 +69,13 @@ export function Transcript({ runs, active, frame, stage, reached, leanedOn, onIn
       </div>
     );
   });
+}
+
+function Cuts({ pieces }: { pieces: Piece[] }) {
+  return pieces.map(({ text, id }, i) => (
+    <span key={i} className="cut">
+      {visibleText(text)}
+      <small>{id}</small>
+    </span>
+  ));
 }

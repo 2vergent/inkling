@@ -20,6 +20,11 @@ export function Reality() {
           word.
         </p>
         <p>
+          It learned by guessing the next piece across a huge amount of text, with every mistake
+          nudging its 270 million settings slightly. More training then taught it to answer
+          questions. It isn't learning from you: nothing you ask changes it.
+        </p>
+        <p>
           Each dot is a pattern that researchers extracted from four of those layers. Dots are grouped
           by what their labels mean, not by where they sit in the model. The model doesn't store text
           in them; the examples are passages that make a pattern fire.

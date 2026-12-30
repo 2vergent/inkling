@@ -22,10 +22,26 @@ export interface Leaning {
   effect: number;
 }
 
+/** One cut of the text, as the model receives it. */
+export interface Piece {
+  text: string;
+  /** Its number in the model's vocabulary. */
+  id: number;
+}
+
+/** A piece of what the model is given: the question, or a marker saying who is speaking. */
+export interface PromptPiece extends Piece {
+  role: "marker" | "question";
+}
+
 /** One word piece being read or written, with the concepts and links behind it. */
 export interface Frame {
   phase: "reading" | "answering";
   text: string;
+  /** The blank pieces joined to the front of `text`, if any, then its own. */
+  pieces: Piece[];
+  /** How many pieces the model had read by this step, markers included. */
+  seen: number;
   guesses: { text: string; probability: number }[];
   concepts: ActiveConcept[];
   links: Link[];
@@ -47,16 +63,24 @@ export interface ConceptDetails {
   promotes: string[];
 }
 
-type StreamEvent = ({ type: "frame" } & Frame) | { type: "done"; seconds: number; cut_off: boolean };
+/** A frame as the server sends it, one per piece, blank ones included. */
+export type PieceFrame = Omit<Frame, "pieces"> & { piece_id: number };
+
+type StreamEvent =
+  | { type: "prompt"; pieces: PromptPiece[] }
+  | ({ type: "frame" } & PieceFrame)
+  | { type: "done"; seconds: number; cut_off: boolean };
 
 /**
- * Streams the model's run, calling `onFrame` for each word piece as it is worked out.
+ * Streams the model's run: `onPrompt` once with everything it is given, then `onFrame` for each
+ * word piece as it is worked out.
  * Resolves to whether the answer hit the length limit before the model chose to stop.
  */
 export async function think(
   prompt: string,
   steering: Steering | null,
-  onFrame: (frame: Frame) => void,
+  onPrompt: (pieces: PromptPiece[]) => void,
+  onFrame: (frame: PieceFrame) => void,
   signal: AbortSignal,
 ): Promise<boolean> {
   const response = await fetch("/api/think", {
@@ -78,7 +102,8 @@ export async function think(
     pending = lines.pop() ?? "";
     for (const line of lines) {
       const event = JSON.parse(line) as StreamEvent;
-      if (event.type === "frame") onFrame(event);
+      if (event.type === "prompt") onPrompt(event.pieces);
+      else if (event.type === "frame") onFrame(event);
       else ending = event;
     }
   }

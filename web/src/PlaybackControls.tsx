@@ -12,10 +12,12 @@ interface Props {
   /** Furthest word played; later ones are not named, so the answer isn't given away. */
   reached: number;
   finished: boolean;
+  showCuts: boolean;
+  onShowCuts: (show: boolean) => void;
   onPlay: () => void;
 }
 
-export function PlaybackControls({ playback, frames, reached, finished, onPlay }: Props) {
+export function PlaybackControls({ playback, frames, reached, finished, showCuts, onShowCuts, onPlay }: Props) {
   const { frame, playing, speed } = playback;
   const last = frames.length - 1;
   const atEnd = frame === last && finished;
@@ -75,6 +77,9 @@ export function PlaybackControls({ playback, frames, reached, finished, onPlay }
         onClick={() => playback.setSpeed(nextSpeed)}
       >
         {speed}×
+      </button>
+      <button className="quiet" aria-pressed={showCuts} onClick={() => onShowCuts(!showCuts)}>
+        Show the cuts
       </button>
       {answerStart > frame && (
         <button

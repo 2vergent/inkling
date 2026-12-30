@@ -106,6 +106,8 @@ export class BrainScene {
     this.light({
       phase: "answering",
       text: "",
+      pieces: [],
+      seen: 0,
       guesses: [],
       concepts,
       links: [],

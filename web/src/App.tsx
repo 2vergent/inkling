@@ -6,6 +6,7 @@ import { conceptKey, loadCatalogue, type Catalogue, type Concept, type ConceptRe
 import { ConceptCard, type Change } from "./ConceptCard";
 import { ConceptSearch } from "./ConceptSearch";
 import { NowPanel } from "./NowPanel";
+import { piecesSeen } from "./pieces";
 import { PlaybackControls } from "./PlaybackControls";
 import { Reality } from "./Reality";
 import type { BrainScene } from "./scene/BrainScene";
@@ -28,6 +29,7 @@ export function App() {
   const [focus, setFocus] = useState<Focus | null>(null);
   const [hovered, setHovered] = useState<ConceptRef | null>(null);
   const [expanded, setExpanded] = useState(false);
+  const [showCuts, setShowCuts] = useState(false);
   const scene = useRef<BrainScene>(null);
   const dock = useRef<HTMLElement>(null);
 
@@ -140,6 +142,7 @@ export function App() {
               stage={playback.stage}
               reached={reached}
               leanedOn={leanedOn}
+              showCuts={showCuts}
               onInspect={inspectWord}
             />
             {run.frames.length === 0 && !run.finished && (
@@ -149,12 +152,20 @@ export function App() {
             )}
           </div>
         )}
+        {frame && showCuts && (
+          <p className="hint">
+            Text is cut into pieces before the model reads it. It gets only the numbers, never the
+            letters, which is partly why chatbots can struggle with spelling.
+          </p>
+        )}
         {frame && run && (
           <PlaybackControls
             playback={playback}
             frames={run.frames}
             reached={reached}
             finished={run.finished}
+            showCuts={showCuts}
+            onShowCuts={setShowCuts}
             onPlay={watchWholeMind}
           />
         )}
@@ -199,7 +210,15 @@ export function App() {
                   onOpen={open}
                 />
               ) : (
-                frame && <NowPanel frame={frame} stage={playback.stage} onHover={setHovered} onOpen={open} />
+                frame && (
+                  <NowPanel
+                    frame={frame}
+                    seen={piecesSeen(run!, playback.frame, playback.stage >= WORD_STAGE)}
+                    stage={playback.stage}
+                    onHover={setHovered}
+                    onOpen={open}
+                  />
+                )
               )}
             </>
           )}

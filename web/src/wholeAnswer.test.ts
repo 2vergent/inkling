@@ -12,6 +12,8 @@ const concept = (index: number, intensity = 0.5): ActiveConcept => ({
 const answering = (changes: Partial<Frame>): Frame => ({
   phase: "answering",
   text: " word",
+  pieces: [],
+  seen: 0,
   guesses: [{ text: " word", probability: 0.9 }],
   concepts: [],
   links: [],

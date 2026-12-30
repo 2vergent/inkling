@@ -1,24 +1,41 @@
 import { conceptKey, DEPTHS, type ConceptRef } from "./catalogue";
 import { topLeanings } from "./lookBack";
 import { percent } from "./percent";
+import type { SeenPiece } from "./pieces";
+import { SeenStrip } from "./SeenStrip";
 import type { Frame } from "./think";
 import { WORD_STAGE } from "./timeline";
 
 interface Props {
   frame: Frame;
+  seen: SeenPiece[];
   stage: number;
   onHover: (concept: ConceptRef | null) => void;
   onOpen: (concept: ConceptRef) => void;
 }
 
 /** The path from the first layers down to the word, revealed in step with the 3D view. */
-export function NowPanel({ frame, stage, onHover, onOpen }: Props) {
+export function NowPanel({ frame, seen, stage, onHover, onOpen }: Props) {
   const reading = frame.phase === "reading";
   const landed = reading || stage >= WORD_STAGE;
   const leanings = topLeanings(frame.leaned_on);
   return (
     <>
       <h2>{reading ? "Reading this word" : landed ? "How it chose this word" : "Choosing the next word…"}</h2>
+      <SeenStrip pieces={seen} />
+      <details className="aside">
+        <summary>What are these layers?</summary>
+        <p>
+          The model passes each piece through 18 layers, and these are the four we can read. In every
+          layer, the piece picks up clues from the pieces before it, then works out a little more of
+          what they mean. This design is called a transformer.
+        </p>
+        <p>
+          <a href="https://poloclub.github.io/transformer-explainer/" target="_blank" rel="noreferrer">
+            See the maths in Transformer Explainer
+          </a>
+        </p>
+      </details>
       <ol className="path">
         {DEPTHS.map((depth, i) => (
           <li key={depth.layer} className={i <= stage ? "" : "waiting"} style={{ color: depth.color }}>

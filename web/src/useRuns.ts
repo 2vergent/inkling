@@ -37,7 +37,7 @@ export function useRuns(onProgress: (progress: number) => void) {
       setRuns((all) => all.map((run) => (run.id === id ? { ...run, ...changes } : run)));
     const arrived: Frame[] = [];
     setFailure(null);
-    setRuns([...earlier, { id, title, frames: [], finished: false, cutOff: false }]);
+    setRuns([...earlier, { id, title, prompt: [], frames: [], finished: false, cutOff: false }]);
     setActive(earlier.length);
     setReached(0);
     restart();
@@ -45,6 +45,7 @@ export function useRuns(onProgress: (progress: number) => void) {
       const cutOff = await think(
         question,
         steering,
+        (prompt) => update({ prompt }),
         joinBlanks((next) => {
           arrived.push(next);
           update({ frames: [...arrived] });

@@ -24,7 +24,7 @@ def client():
 
 
 def ask(client, prompt, steering=None):
-    return stream(client, prompt, steering)[:-1]
+    return [event for event in stream(client, prompt, steering) if event["type"] == "frame"]
 
 
 def stream(client, prompt, steering=None):
@@ -131,6 +131,28 @@ def test_answer_words_name_the_question_words_they_depended_on(client, monkeypat
     assert max(story, key=story.get) == "dog"
     sky = effects_of(answer_word(ask(client, "Why is the sky blue?"), "because"))
     assert max(sky, key=sky.get) == "Why"
+
+
+def test_each_piece_carries_the_number_the_model_really_used(client, france):
+    tokenizer = client.app.state.brain.tokenizer
+    for phase, expected in [("reading", "What is the capital of France?"), ("answering", text(france, "answering"))]:
+        numbers = [frame["piece_id"] for frame in france if frame["phase"] == phase]
+        assert numbers == tokenizer.encode(expected, add_special_tokens=False)
+
+
+def test_the_model_sees_the_markers_the_question_and_its_own_words(client, france):
+    question = "What is the capital of France?"
+    brain = client.app.state.brain
+    prompt = stream(client, question)[0]["pieces"]
+    assert [piece["id"] for piece in prompt] == encode_prompt(brain.tokenizer, question)[0].tolist()
+    assert "".join(piece["text"] for piece in prompt if piece["role"] == "question") == question
+    markers = "".join(piece["text"] for piece in prompt if piece["role"] == "marker")
+    assert markers == "<bos><start_of_turn>user\n<end_of_turn>\n<start_of_turn>model\n"
+
+    reading = [frame for frame in france if frame["phase"] == "reading"]
+    assert [prompt[frame["seen"] - 1]["id"] for frame in reading] == [frame["piece_id"] for frame in reading]
+    answering = [frame["seen"] for frame in france if frame["phase"] == "answering"]
+    assert answering == list(range(len(prompt), len(prompt) + len(answering)))
 
 
 def test_question_pieces_say_which_word_they_belong_to(france):

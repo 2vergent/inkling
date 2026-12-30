@@ -32,11 +32,24 @@ class Guess:
 
 
 @dataclass(frozen=True)
+class PromptPiece:
+    """One piece of what the model is given: the question, or a marker saying who is speaking."""
+
+    role: Literal["marker", "question"]
+    text: str
+    id: int
+
+
+@dataclass(frozen=True)
 class Frame:
     """One word piece being read or written, with the concepts and links behind it."""
 
     phase: Literal["reading", "answering"]
     text: str
+    # The number that stands for this piece in the model's vocabulary.
+    piece_id: int
+    # How many pieces the model had read by this step, markers included.
+    seen: int
     guesses: list[Guess]
     concepts: list[ActiveConcept]
     links: list[Link]
@@ -80,6 +93,18 @@ class Brain:
         self.dictionaries = dictionaries
         self.catalogue = catalogue
 
+    def prompt_pieces(self, prompt: str) -> list[PromptPiece]:
+        """Everything the model reads before it answers."""
+        ids = encode_prompt(self.tokenizer, prompt)[0].tolist()
+        start, end = question_span(self.tokenizer, ids)
+        question = _PiecewiseText(self.tokenizer)
+        return [
+            PromptPiece("question", question.add(token), token)
+            if start <= position < end
+            else PromptPiece("marker", self.tokenizer.decode([token]), token)
+            for position, token in enumerate(ids)
+        ]
+
     @torch.inference_mode()
     def think(self, prompt: str, max_tokens: int, steering: Steering | None = None) -> Iterator[Frame]:
         """Yields a frame per question word, then per answer word.
@@ -89,8 +114,7 @@ class Brain:
         """
         ids = encode_prompt(self.tokenizer, prompt)
         start, end = question_span(self.tokenizer, ids[0].tolist())
-        question = _PiecewiseText(self.tokenizer)
-        pieces = [question.add(token) for token in ids[0, start:end].tolist()]
+        pieces = [piece.text for piece in self.prompt_pieces(prompt)[start:end]]
         words = question_words(pieces)
         with LayerTaps(self.model, self.dictionaries, self._nudge_for(steering)) as taps:
             if steering:
@@ -100,18 +124,19 @@ class Brain:
                 word_of = {piece: position for position, word in enumerate(words) for piece in word.pieces}
                 for i, piece in enumerate(pieces):
                     token = ids[:, start + i : start + i + 1]
-                    yield self._examine(taps, token, cache, piece, word_of.get(i))
+                    yield self._examine(taps, token, cache, piece, start + i + 1, word_of.get(i))
                 cache = self._advance(ids[:, end:-1], cache).past_key_values
             look_back = LookBack(self.model, ids[:, :-1], words, start)
-            yield from self._answer(taps, ids[:, -1:], cache, look_back, max_tokens)
+            yield from self._answer(taps, ids, cache, look_back, max_tokens)
 
     def _answer(
-        self, taps: LayerTaps, token: torch.Tensor, cache, look_back: LookBack, max_tokens: int
+        self, taps: LayerTaps, ids: torch.Tensor, cache, look_back: LookBack, max_tokens: int
     ) -> Iterator[Frame]:
         ends = self.model.generation_config.eos_token_id
         ends = set(ends if isinstance(ends, list) else [ends])
         answer = _PiecewiseText(self.tokenizer)
-        for _ in range(max_tokens):
+        token = ids[:, -1:]
+        for seen in range(ids.shape[1], ids.shape[1] + max_tokens):
             before = copy.deepcopy(cache)
             scores = self._advance(token, cache).logits[0, -1]
             chosen = int(scores.argmax())
@@ -122,15 +147,17 @@ class Brain:
             effects = self._switch_off_each(taps, token, before, active, scores, chosen)
             leaned_on = look_back.step(token, scores, chosen)
             guesses = self._top_guesses(scores)
-            yield self._frame("answering", answer.add(chosen), guesses, active, effects, None, leaned_on)
+            yield self._frame("answering", answer.add(chosen), chosen, seen, guesses, active, effects, None, leaned_on)
             token = torch.tensor([[chosen]])
 
-    def _examine(self, taps: LayerTaps, token: torch.Tensor, cache, text: str, question_word: int | None) -> Frame:
+    def _examine(
+        self, taps: LayerTaps, token: torch.Tensor, cache, text: str, seen: int, question_word: int | None
+    ) -> Frame:
         before = copy.deepcopy(cache)
         self._advance(token, cache)
         active = self._read_concepts(taps)
         effects = self._switch_off_each(taps, token, before, active, None, None)
-        return self._frame("reading", text, [], active, effects, question_word, [])
+        return self._frame("reading", text, int(token), seen, [], active, effects, question_word, [])
 
     def _advance(self, ids: torch.Tensor, cache):
         """Runs `ids` through the model; `cache` is extended in place."""
@@ -176,6 +203,8 @@ class Brain:
         self,
         phase,
         text: str,
+        piece_id: int,
+        seen: int,
         guesses: list[Guess],
         active: list[ActiveConcept],
         effects: Effects,
@@ -193,6 +222,8 @@ class Brain:
         return Frame(
             phase=phase,
             text=text,
+            piece_id=piece_id,
+            seen=seen,
             guesses=guesses,
             concepts=[active[i] for i in story],
             links=links_between(active, effects, story),
