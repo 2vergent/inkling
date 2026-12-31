@@ -8,7 +8,7 @@ from dataclasses import dataclass
 
 import torch
 
-from brain.concepts import ActiveConcept
+from inkling.concepts import ActiveConcept
 
 # Weaker effects are too small to be worth a line on screen.
 MIN_EFFECT = 0.05

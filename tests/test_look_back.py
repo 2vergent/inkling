@@ -1,4 +1,4 @@
-from brain.look_back import leanings, question_words
+from inkling.look_back import leanings, question_words
 
 
 def grouped(pieces):

@@ -4,7 +4,7 @@ from dataclasses import dataclass
 
 import torch
 
-from brain.concepts import ActiveConcept, ConceptDictionary, steering_nudge
+from inkling.concepts import ActiveConcept, ConceptDictionary, steering_nudge
 
 
 @dataclass(frozen=True)

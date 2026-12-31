@@ -7,8 +7,8 @@ import sys
 
 import torch
 
-from brain.assets import load_catalogue, load_dictionaries, load_language_model
-from brain.generate import Brain, Steering
+from inkling.assets import load_catalogue, load_dictionaries, load_language_model
+from inkling.generate import Brain, Steering
 
 # (prompt, layer, words the concept's label must contain)
 EXPERIMENTS = [

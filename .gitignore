@@ -8,3 +8,6 @@ web/public/catalogue-*.json
 data/examples.sqlite
 # Recorded answers, shared as a GitHub Release (see docs/data-pipeline.md)
 web/public/recordings/
+.venv/
+# Model weights and source data (docs/data-pipeline.md)
+models/

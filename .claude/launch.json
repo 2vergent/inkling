@@ -2,13 +2,13 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "brain-api",
-      "runtimeExecutable": "D:\\Installed Apps\\llm-brain\\venv\\Scripts\\python.exe",
-      "runtimeArgs": ["-m", "uvicorn", "brain.server:app", "--port", "8000"],
+      "name": "inkling-api",
+      "runtimeExecutable": "uv",
+      "runtimeArgs": ["run", "uvicorn", "inkling.server:app", "--port", "8000"],
       "port": 8000
     },
     {
-      "name": "brain-web",
+      "name": "inkling-web",
       "runtimeExecutable": "npm",
       "runtimeArgs": ["--prefix", "web", "run", "dev"],
       "port": 5173

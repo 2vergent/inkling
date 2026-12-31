@@ -10,8 +10,8 @@ from collections import Counter
 
 import torch
 
-from brain.assets import MODELS, load_dictionaries, load_language_model
-from brain.generate import encode_prompt, question_span
+from inkling.assets import MODELS, load_dictionaries, load_language_model
+from inkling.generate import encode_prompt, question_span
 
 PROMPTS = [
     "What is the capital of Japan?", "Who painted the Mona Lisa?", "What is 12 times 4?",

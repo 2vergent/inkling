@@ -1,4 +1,4 @@
-from brain.passages import without_markers
+from inkling.passages import without_markers
 
 
 def test_strips_markers_with_their_speaker():

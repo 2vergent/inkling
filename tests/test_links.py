@@ -1,7 +1,7 @@
 import torch
 
-from brain.concepts import ActiveConcept
-from brain.links import Effects, choose_story, links_between, relative_loss, remaining_links, strongest_links
+from inkling.concepts import ActiveConcept
+from inkling.links import Effects, choose_story, links_between, relative_loss, remaining_links, strongest_links
 
 
 def concept(layer: int, index: int, intensity: float = 0.5) -> ActiveConcept:

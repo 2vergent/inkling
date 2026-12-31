@@ -1,4 +1,4 @@
-from brain.promoted_words import related_words
+from inkling.promoted_words import related_words
 
 PASSAGES = [{"before": "a guided", "peak": " tour", "after": " and the boat"}]
 

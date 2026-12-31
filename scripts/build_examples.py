@@ -15,7 +15,7 @@ from functools import cache
 from itertools import repeat
 from pathlib import Path
 
-from brain.assets import EXAMPLES_PATH, MODELS, StudiedModel
+from inkling.assets import EXAMPLES_PATH, MODELS, StudiedModel
 
 SNIPPETS_KEPT = 4
 WORDS_BEFORE, WORDS_AFTER = 14, 8

@@ -14,7 +14,7 @@ from pathlib import Path
 
 import numpy as np
 
-from brain.assets import EXAMPLES_PATH, MODELS, StudiedModel
+from inkling.assets import EXAMPLES_PATH, MODELS, StudiedModel
 from scripts.region_names import REGION_NAMES
 
 # Concepts firing on more than this share of tokens are formatting or grammar noise.

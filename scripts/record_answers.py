@@ -6,9 +6,9 @@ Run: python -m scripts.record_answers [270m | 1b] [question id ...]   (every que
 import json
 import sys
 
-from brain.answer_events import answer_events
-from brain.assets import MODELS, PAGE_FILES, REPO_ROOT, load_catalogue, load_dictionaries, load_language_model
-from brain.generate import MAX_ANSWER_TOKENS, Brain
+from inkling.answer_events import answer_events
+from inkling.assets import MODELS, PAGE_FILES, REPO_ROOT, load_catalogue, load_dictionaries, load_language_model
+from inkling.generate import MAX_ANSWER_TOKENS, Brain
 
 QUESTIONS_PATH = REPO_ROOT / "web" / "src" / "recordedQuestions.json"
 

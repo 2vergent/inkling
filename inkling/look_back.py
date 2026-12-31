@@ -5,7 +5,7 @@ from dataclasses import dataclass
 
 import torch
 
-from brain.links import MIN_EFFECT, relative_loss
+from inkling.links import MIN_EFFECT, relative_loss
 
 
 @dataclass(frozen=True)

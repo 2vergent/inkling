@@ -1,6 +1,6 @@
 """HTTP edge: streams the whole prompt, then a JSON line per word piece read or written.
 
-Run: python -m uvicorn brain.server:app --port 8000
+Run: uv run uvicorn inkling.server:app --port 8000
 """
 
 import asyncio
@@ -13,11 +13,11 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
-from brain.answer_events import answer_events
-from brain.assets import EXAMPLES_PATH, load_catalogue, load_dictionaries, load_language_model
-from brain.generate import MAX_ANSWER_TOKENS, Brain, Steering
-from brain.passages import without_markers
-from brain.promoted_words import related_words
+from inkling.answer_events import answer_events
+from inkling.assets import EXAMPLES_PATH, load_catalogue, load_dictionaries, load_language_model
+from inkling.generate import MAX_ANSWER_TOKENS, Brain, Steering
+from inkling.passages import without_markers
+from inkling.promoted_words import related_words
 
 
 class SteeringRequest(BaseModel):

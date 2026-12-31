@@ -9,7 +9,7 @@ import torch
 from safetensors.torch import load_file
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
-from brain.concepts import ConceptDictionary, ConceptInfo
+from inkling.concepts import ConceptDictionary, ConceptInfo
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 PAGE_FILES = REPO_ROOT / "web" / "public"
@@ -45,9 +45,11 @@ MODELS = {model.name: model for model in (SMALL, BIGGER)}
 
 
 def models_dir() -> Path:
-    path = Path(os.environ.get("BRAIN_MODELS_DIR", r"D:\Installed Apps\llm-brain\models"))
+    path = Path(os.environ.get("INKLING_MODELS_DIR", REPO_ROOT / "models"))
     if not path.is_dir():
-        raise FileNotFoundError(f"BRAIN_MODELS_DIR: expected a folder of model files at {path}")
+        raise FileNotFoundError(
+            f"Expected a folder of model files at {path}: set INKLING_MODELS_DIR or see docs/data-pipeline.md"
+        )
     return path
 
 

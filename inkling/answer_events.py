@@ -6,7 +6,7 @@ from collections.abc import Iterator
 from contextlib import closing
 from dataclasses import asdict
 
-from brain.generate import Brain, Steering
+from inkling.generate import Brain, Steering
 
 
 def answer_events(brain: Brain, prompt: str, max_tokens: int, steering: Steering | None = None) -> Iterator[str]:

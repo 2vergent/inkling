@@ -11,7 +11,7 @@ from itertools import repeat
 
 import torch
 
-from brain.assets import MODELS, StudiedModel, load_dictionaries, load_language_model
+from inkling.assets import MODELS, StudiedModel, load_dictionaries, load_language_model
 
 INDICES = (250, 900, 4000, 12000)
 URL = "https://www.neuronpedia.org/api/feature/gemma-3-{model}-it/{layer}-gemmascope-2-res-16k/{index}"

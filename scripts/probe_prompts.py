@@ -8,8 +8,8 @@ import time
 
 import torch
 
-from brain.assets import load_catalogue, load_dictionaries, load_language_model
-from brain.generate import Brain
+from inkling.assets import load_catalogue, load_dictionaries, load_language_model
+from inkling.generate import Brain
 
 ANSWER_TOKENS = 12
 

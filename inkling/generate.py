@@ -7,7 +7,7 @@ from typing import Literal
 
 import torch
 
-from brain.concepts import (
+from inkling.concepts import (
     ActiveConcept,
     ConceptDictionary,
     ConceptInfo,
@@ -16,8 +16,8 @@ from brain.concepts import (
     coverage,
     distinct_labels,
 )
-from brain.layer_taps import LayerTaps, Nudge
-from brain.links import (
+from inkling.layer_taps import LayerTaps, Nudge
+from inkling.links import (
     Effects,
     Link,
     choose_story,
@@ -26,7 +26,7 @@ from brain.links import (
     remaining_links,
     strongest_links,
 )
-from brain.look_back import Leaning, LookBack, question_words
+from inkling.look_back import Leaning, LookBack, question_words
 
 # Only strong concepts can be main ones, however large a faint one's effect.
 CONTENDERS_PER_LAYER = 6

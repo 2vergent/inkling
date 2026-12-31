@@ -1,6 +1,6 @@
 import torch
 
-from brain.concepts import (
+from inkling.concepts import (
     ActiveConcept,
     ConceptDictionary,
     ConceptInfo,

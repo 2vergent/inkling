@@ -6,11 +6,14 @@ import pytest
 import torch
 from fastapi.testclient import TestClient
 
-from brain.concepts import ActiveConcept
-from brain.generate import encode_prompt
-from brain.layer_taps import LayerTaps
-from brain import server
-from brain.server import app
+from inkling.concepts import ActiveConcept
+from inkling.generate import encode_prompt
+from inkling.layer_taps import LayerTaps
+from inkling import server
+from inkling.server import app
+
+# Needs the model files; run with `uv run pytest -m live`.
+pytestmark = pytest.mark.live
 
 FRANCE_AND_PARIS = {"layer": 9, "index": 14929}
 

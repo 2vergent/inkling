@@ -1,0 +1,46 @@
+[project]
+name = "inkling"
+version = "0.1.0"
+description = "Watch a small language model think: the concepts it uses light up in a 3D network."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.170.6",
+    "numpy>=2.6.0",
+    "safetensors>=0.8.0",
+    "torch>=2.16.0",
+    "transformers>=5.27.1",
+    "uvicorn[standard]>=0.58.0",
+]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.29.0",
+    "pytest>=9.2.0",
+]
+
+[build-system]
+requires = ["uv_build"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+# The package sits at the repository root, not under src/.
+module-root = ""
+
+# The model runs on the CPU (ADR-18), so skip the multi-gigabyte CUDA builds of torch.
+# macOS wheels on PyPI are already CPU-only.
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu", marker = "sys_platform != 'darwin'" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# The live tests load the real model and take about two minutes: run them with `-m live`.
+addopts = "-m 'not live'"
+markers = ["live: needs the model files in models/ (or INKLING_MODELS_DIR)"]
