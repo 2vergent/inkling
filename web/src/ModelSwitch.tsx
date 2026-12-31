@@ -27,7 +27,7 @@ export function ModelSwitch({ model, recorded, onChoose }: Props) {
       <small className="hint">
         {recorded
           ? `${MODELS[model].fullName}, recorded earlier. Each model has its own network.`
-          : "The bigger model answers only the example questions marked “2 models”."}
+          : "The bigger model answers only the example questions."}
       </small>
     </div>
   );

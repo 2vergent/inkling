@@ -13,4 +13,7 @@ Read the [root AGENTS.md](../AGENTS.md) first. These notes add what is specific 
   Vitest. Test what a visitor would notice, not internal state.
 - **Models are data.** `src/catalogue.ts` lists the studied models and their four depths. Adding a model
   means a new catalogue and recordings, and checking that no layer number is shared (ADR-30).
+- **The look is in `src/style.css` (ADR-32).** Use its tokens (`--line`, `--soft`, `--text-label` and so
+  on) rather than new values. Corners are square, and the depth colours in `catalogue.ts` are the only
+  colour. Labels for facts (layers, counts, states) use the `.note` style: monospace, upper case.
 - **Checks:** `npm run check` (Biome, types, tests) and `npm run build`, run from `web/`.

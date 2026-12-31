@@ -8,8 +8,13 @@
     "enabled": true,
     "rules": {
       "preset": "recommended",
-      // tsconfig's noUncheckedIndexedAccess makes `!` the deliberate "this index exists" marker.
-      "style": { "noNonNullAssertion": "off" }
+      "style": {
+        // tsconfig's noUncheckedIndexedAccess makes `!` the deliberate "this index exists" marker.
+        "noNonNullAssertion": "off",
+        // style.css is ordered by component, so a later, plainer selector usually styles a different
+        // component's element. Every case was checked by hand when this was turned off.
+        "noDescendingSpecificity": "off"
+      }
     }
   },
   "assist": { "actions": { "source": { "organizeImports": "on" } } }

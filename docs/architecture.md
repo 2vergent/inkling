@@ -29,23 +29,26 @@ server.
 
 | Path | What it does |
 |---|---|
-| `inkling/server.py` | HTTP edge: `POST /api/think` (one JSON line per word piece), `GET /api/concepts/{layer}/{index}` |
+| `inkling/server.py` | HTTP edge: `POST /api/think` (one JSON line per word piece), `GET /api/concepts/{layer}/{index}`. `create_app` takes the model as an argument, so tests pass a fake |
 | `inkling/generate.py` | Runs the model word by word and measures effects |
+| `inkling/prompt.py` | Builds the chat prompt, finds the question inside it, and turns tokens into text piece by piece |
 | `inkling/layer_taps.py` | Reads and alters the hidden state at the four layers |
 | `inkling/answer_events.py` | One answer as JSON lines, shared by the live stream and the recordings |
-| `inkling/links.py` | Pure logic: which concepts and links to show |
+| `inkling/links.py` | Pure logic: which concepts and links to show (`arrange` picks them for one step) |
 | `inkling/look_back.py` | Hides each question word in its own parallel run, to see which mattered |
 | `inkling/concepts.py` | Pure maths: hidden state to concepts and back |
 | `inkling/assets.py` | Finds and loads the model files (`INKLING_MODELS_DIR` overrides `models/`) |
+| `tests/fake_thinker.py` | A stand-in model that replays set frames, for testing the server without the real one |
 | `scripts/` | Builds the data files, plus probes for judging prompts and boosts |
 | `web/src/useRuns.ts`, `usePlayback.ts`, `timeline.ts` | Answers received, and the pace they play at |
 | `web/src/recordedQuestions.json`, `recordings.ts` | Which questions both models were recorded answering |
 | `web/src/wholeAnswer.ts` | Pure logic for the end-of-answer summary |
 | `web/src/pieces.ts` | Pure logic for what the model can see at each step |
 | `web/src/lookBack.ts` | Pure logic for the "Leaned most on" list |
-| `web/src/scene/` | Three.js drawing: dots, glow, links, labels, camera |
+| `web/src/scene/` | Three.js drawing: dots, glow, links, labels, camera. `regions.ts` is the pure maths for where each region sits |
+| `web/src/style.css` | The whole look, in one stylesheet (ADR-32). Its tokens are at the top |
 | `web/src/Reality.tsx` | The "What's really happening?" text. Update it whenever the picture changes |
-| `web/scripts/fetch-data.mjs` | Downloads the catalogues and recordings from a GitHub Release |
+| `web/scripts/fetch-data.mjs`, `pageData.mjs` | Downloads the catalogues and recordings from a GitHub Release; `pageData.mjs` holds its pure checks |
 
 ## Design rules
 

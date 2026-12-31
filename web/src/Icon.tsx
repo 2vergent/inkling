@@ -7,7 +7,6 @@ const PATHS = {
   previous: "M17 6l-8 6 8 6zM6 6v12",
   replay: "M4 12a8 8 0 1 0 2.6-5.9M4 4v4h4",
   search: "M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13M15.5 15.5L20 20",
-  send: "M12 19V5M6 11l6-6 6 6",
 };
 
 export function Icon({ name }: { name: keyof typeof PATHS }) {

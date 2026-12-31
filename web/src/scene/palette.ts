@@ -14,4 +14,5 @@ export function depthColor(layer: number): THREE.Color {
 }
 
 /** Links where the source was holding the target back. */
-export const HOLDING_BACK = new THREE.Color("#e24b6a");
+/** Matches `--holding-back` in style.css. */
+export const HOLDING_BACK = new THREE.Color("#c2697d");

@@ -18,7 +18,7 @@ const VERTEX = /* glsl */ `
   void main() {
     float lit = mix(glowBefore, glowAfter, blend);
     if (abs(region - explored) < 0.5) lit = max(lit, exploredGlow);
-    vColor = mix(tint * (0.45 + 0.95 * lit), vec3(1.0, 0.95, 0.8), spark * 0.6);
+    vColor = mix(tint * (0.45 + 0.95 * lit), vec3(1.0), spark * 0.6);
     vAlpha = clamp(0.08 + 0.8 * lit + spark, 0.0, 1.0);
     vec4 view = modelViewMatrix * vec4(position, 1.0);
     gl_Position = projectionMatrix * view;

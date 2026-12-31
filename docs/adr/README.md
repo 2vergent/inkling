@@ -43,3 +43,4 @@ write a new ADR and mark the old one "Superseded by ADR-N" instead of rewriting 
 | [29](0029-the-project-is-called-inkling.md) | The project is called Inkling | What to build next | Accepted |
 | [30](0030-both-models-recorded-with-a-toggle.md) | Both models recorded, with a toggle | What to build next | Accepted |
 | [31](0031-an-open-repository-ready-for-contributors.md) | An open repository, ready for contributors | Technology and hosting | Accepted |
+| [32](0032-a-quiet-monochrome-look.md) | A quiet, monochrome look | Interface | Accepted |

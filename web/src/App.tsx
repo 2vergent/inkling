@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnswerPanel } from "./AnswerPanel";
-import { AskBox } from "./AskBox";
 import { BrainView } from "./BrainView";
 import { type Change, ConceptCard } from "./ConceptCard";
 import { ConceptSearch } from "./ConceptSearch";
@@ -9,20 +8,19 @@ import {
   type Concept,
   type ConceptRef,
   conceptKey,
+  depthName,
   type Focus,
   loadCatalogue,
   type ModelId,
 } from "./catalogue";
-import { ModelSwitch } from "./ModelSwitch";
+import { Dock } from "./Dock";
+import { FailureNote } from "./FailureNote";
 import { NowPanel } from "./NowPanel";
-import { PlaybackControls } from "./PlaybackControls";
 import { piecesSeen } from "./pieces";
 import { Reality } from "./Reality";
-import { isRecorded } from "./recordings";
 import { SidePanel } from "./SidePanel";
 import type { BrainScene } from "./scene/BrainScene";
 import { Trail } from "./Trail";
-import { Transcript } from "./Transcript";
 import type { Leaning } from "./think";
 import { WORD_STAGE } from "./timeline";
 import { type Failure, useRuns } from "./useRuns";
@@ -50,7 +48,8 @@ export function App() {
     scene.current?.setProgress(progress);
     dock.current?.style.setProperty("--progress", String(progress));
   }, []);
-  const { asked, runs, active, reached, failure, playback, ask, change, inspectWord } = useRuns(showProgress);
+  const question = useRuns(showProgress);
+  const { asked, runs, active, reached, failure, playback, ask, change, inspectWord } = question;
   const { setPlaying } = playback;
   const run = runs[active];
   const frame = run?.frames[playback.frame];
@@ -140,11 +139,11 @@ export function App() {
   if (!catalogue) {
     return (
       <main className="loading">
-        <h1>Inside a small AI's mind</h1>
+        <h1>Inkling</h1>
         {loadFailure ? (
           <FailureNote failure={loadFailure} />
         ) : (
-          <p className="hint pulse">Mapping its concepts…</p>
+          <p className="note pulse">Mapping its concepts…</p>
         )}
       </main>
     );
@@ -164,63 +163,25 @@ export function App() {
         onOpenRegion={openRegion}
       />
       <header>
-        <h1>Inside a small AI's mind</h1>
+        <span aria-hidden="true" className="crossing left" />
+        <h1>Inkling</h1>
+        <p className="note">Inside a small AI's mind</p>
         <ConceptSearch catalogue={catalogue} onOpen={open} />
         <Reality />
+        <span aria-hidden="true" className="crossing right" />
       </header>
       <Trail regions={catalogue.regions} focus={focus} onFocus={setFocus} />
-      <footer className="dock" ref={dock}>
-        {(loadFailure ?? failure) && <FailureNote failure={(loadFailure ?? failure)!} />}
-        {run && (
-          <ModelSwitch
-            model={model}
-            recorded={isRecorded(asked)}
-            onChoose={(wanted) => void askModel(asked, wanted)}
-          />
-        )}
-        {!run && (
-          <p className="hint">
-            Watch a real AI read your question and pick each word. Or open any dot to see what it responds to.
-          </p>
-        )}
-        {run && (
-          <div className="transcript">
-            <Transcript
-              runs={runs}
-              active={active}
-              frame={playback.frame}
-              stage={playback.stage}
-              reached={reached}
-              leanedOn={leanedOn}
-              showCuts={showCuts}
-              onInspect={inspectWord}
-            />
-            {run.frames.length === 0 && !run.finished && (
-              <p className="hint pulse">
-                {active > 0 && !runs[0]!.finished ? "Finishing the normal answer first…" : "Thinking…"}
-              </p>
-            )}
-          </div>
-        )}
-        {frame && showCuts && (
-          <p className="hint">
-            Text is cut into pieces before the model reads it. It gets only the numbers, never the letters,
-            which is partly why chatbots can struggle with spelling.
-          </p>
-        )}
-        {frame && run && (
-          <PlaybackControls
-            playback={playback}
-            frames={run.frames}
-            reached={reached}
-            finished={run.finished}
-            showCuts={showCuts}
-            onShowCuts={setShowCuts}
-            onPlay={watchWholeMind}
-          />
-        )}
-        <AskBox showExamples={!run} onAsk={(question) => void askModel(question, "270m")} />
-      </footer>
+      <Dock
+        dockRef={dock}
+        question={question}
+        model={model}
+        failure={loadFailure ?? failure}
+        leanedOn={leanedOn}
+        showCuts={showCuts}
+        onShowCuts={setShowCuts}
+        onAsk={(question, wanted) => void askModel(question, wanted)}
+        onPlay={watchWholeMind}
+      />
       {(opened || frame) && (
         <SidePanel
           summary={
@@ -228,6 +189,14 @@ export function App() {
             (overview
               ? `The whole answer${complete && run?.cutOff ? ", cut off at the length limit" : ""}`
               : "What lit up for this word")
+          }
+          title={opened ? "Concept" : overview ? "The whole answer" : "What lit up for this word"}
+          note={
+            opened
+              ? `${depthName(opened.layer)} · layer ${opened.layer}`
+              : overview
+                ? `${answer.words.length} words`
+                : `Piece ${playback.frame + 1}`
           }
           expanded={expanded}
           onExpand={setExpanded}
@@ -287,18 +256,5 @@ export function App() {
         </SidePanel>
       )}
     </main>
-  );
-}
-
-function FailureNote({ failure }: { failure: Failure }) {
-  return (
-    <div className="failure" role="alert">
-      <p>
-        The model isn't answering right now. <small>{failure.message}</small>
-      </p>
-      <button type="button" onClick={failure.retry}>
-        Try again
-      </button>
-    </div>
   );
 }

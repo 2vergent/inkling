@@ -83,7 +83,7 @@ export class BrainScene {
   ) {
     for (const [dot, concept] of catalogue.concepts.entries())
       this.placed.set(conceptKey(concept), { concept, dot });
-    this.scene.background = new THREE.Color("#0b0d14");
+    this.scene.background = new THREE.Color("#0d0d0d");
     container.append(this.renderer.domElement, this.labels.element);
     this.rig = new CameraRig(this.renderer.domElement, this.moves);
 
