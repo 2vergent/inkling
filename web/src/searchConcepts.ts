@@ -13,8 +13,7 @@ export function searchConcepts(concepts: Concept[], query: string): Concept[] {
     // Many concepts share a label; one of each leaves room for different ideas.
     if (at < 0 || best.has(label)) continue;
     const words = ` ${label.replace(/[^\p{L}\p{N}]+/gu, " ")} `;
-    const rank =
-      label === wanted ? 0 : words.includes(` ${wanted} `) ? (at === 0 ? 1 : 2) : at === 0 ? 3 : 4;
+    const rank = label === wanted ? 0 : words.includes(` ${wanted} `) ? (at === 0 ? 1 : 2) : at === 0 ? 3 : 4;
     best.set(label, { concept, rank });
   }
   return [...best.values()]

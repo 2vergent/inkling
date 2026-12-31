@@ -1,4 +1,4 @@
-import { useEffect, useRef, type CSSProperties } from "react";
+import { type CSSProperties, useEffect, useRef } from "react";
 import { visibleText } from "./pieces";
 import type { Frame, Leaning, Piece, PromptPiece } from "./think";
 import { WORD_STAGE } from "./timeline";

@@ -8,7 +8,11 @@ export interface SeenPiece extends Piece {
  * Everything the model can read at one step. A word it chooses joins only once it has `landed`,
  * because the model chose it without seeing it.
  */
-export function piecesSeen(run: { prompt: PromptPiece[]; frames: Frame[] }, frame: number, landed: boolean): SeenPiece[] {
+export function piecesSeen(
+  run: { prompt: PromptPiece[]; frames: Frame[] },
+  frame: number,
+  landed: boolean,
+): SeenPiece[] {
   const { phase, seen } = run.frames[frame]!;
   const answer = run.frames
     .filter((other) => other.phase === "answering")

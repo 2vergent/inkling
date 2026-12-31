@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-import { conceptKey, depthName, type Concept, type ConceptRef } from "./catalogue";
-import { loadConceptDetails, type ConceptDetails, type Frame, type Link } from "./think";
+import { type Concept, type ConceptRef, conceptKey, depthName } from "./catalogue";
 import { Icon } from "./Icon";
 import { linksOf } from "./links";
+import { type ConceptDetails, type Frame, type Link, loadConceptDetails } from "./think";
 
 // A well-connected concept can have 60 links, which would bury the rest of the card.
 const FIRST_LINKS = 8;
@@ -105,9 +105,7 @@ function Wiring({ concept, frame, onOpen }: WiringProps) {
     return (
       <>
         <h3>Wired to</h3>
-        <p className="hint">
-          This wasn't active for the current word, so it had no links to measure.
-        </p>
+        <p className="hint">This wasn't active for the current word, so it had no links to measure.</p>
       </>
     );
   }
@@ -153,9 +151,5 @@ function Wiring({ concept, frame, onOpen }: WiringProps) {
 
 function Effect({ value }: { value: number }) {
   const percent = `${Math.round(Math.abs(value) * 100)}%`;
-  return value < 0 ? (
-    <b className="against">holds back {percent}</b>
-  ) : (
-    <b>feeds {percent}</b>
-  );
+  return value < 0 ? <b className="against">holds back {percent}</b> : <b>feeds {percent}</b>;
 }

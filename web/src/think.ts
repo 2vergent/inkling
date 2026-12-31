@@ -123,10 +123,7 @@ export async function think(
   return ending.cut_off;
 }
 
-export async function loadConceptDetails(
-  concept: ConceptRef,
-  signal: AbortSignal,
-): Promise<ConceptDetails> {
+export async function loadConceptDetails(concept: ConceptRef, signal: AbortSignal): Promise<ConceptDetails> {
   const response = await fetch(`/api/concepts/${concept.layer}/${concept.index}`, { signal });
   if (!response.ok) {
     throw new Error(`Loading this concept's examples failed with status ${response.status}`);

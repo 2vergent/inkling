@@ -30,7 +30,10 @@ test("a concept's links are the drawn ones plus every other one touching it", ()
     { source: [5, 3], target: [9, 2], effect: 0.3 },
     { source: [5, 3], target: null, effect: -0.2 },
   ]);
-  expect(linksOf(frame, { layer: 12, index: 4 }).map(({ source }) => source)).toEqual([[5, 3], [5, 1]]);
+  expect(linksOf(frame, { layer: 12, index: 4 }).map(({ source }) => source)).toEqual([
+    [5, 3],
+    [5, 1],
+  ]);
 });
 
 test("a concept that wasn't active has none, rather than the word's own links", () => {

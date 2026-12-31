@@ -10,8 +10,7 @@ const STAGE_COUNT = DEPTHS.length + 1;
 /** Where a depth's stage starts within a word's 0–1 progress. */
 export const stageStart = (stage: number) => stage / STAGE_COUNT;
 
-export const stageAt = (progress: number) =>
-  Math.min(WORD_STAGE, Math.floor(progress * STAGE_COUNT));
+export const stageAt = (progress: number) => Math.min(WORD_STAGE, Math.floor(progress * STAGE_COUNT));
 
 export interface Position {
   frame: number;

@@ -1,5 +1,5 @@
-import { conceptKey, DEPTHS, MODELS, type ConceptRef, type ModelId } from "./catalogue";
 import { CoverageNote } from "./CoverageNote";
+import { type ConceptRef, conceptKey, DEPTHS, MODELS, type ModelId } from "./catalogue";
 import { topLeanings } from "./lookBack";
 import { percent } from "./percent";
 import type { SeenPiece } from "./pieces";
@@ -28,9 +28,9 @@ export function NowPanel({ model, frame, seen, stage, onHover, onOpen }: Props) 
       <details className="aside">
         <summary>What are these layers?</summary>
         <p>
-          The model passes each piece through {MODELS[model].layerCount} layers, and these are the four we can read. In every
-          layer, the piece picks up clues from the pieces before it, then works out a little more of
-          what they mean. This design is called a transformer.
+          The model passes each piece through {MODELS[model].layerCount} layers, and these are the four we can
+          read. In every layer, the piece picks up clues from the pieces before it, then works out a little
+          more of what they mean. This design is called a transformer.
         </p>
         <p>
           <a href="https://poloclub.github.io/transformer-explainer/" target="_blank" rel="noreferrer">

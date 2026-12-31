@@ -42,8 +42,7 @@ export const depthStage = (layer: number) =>
 
 export const conceptKey = (concept: ConceptRef) => `${concept.layer}:${concept.index}`;
 
-export const depthName = (layer: number) =>
-  DEPTHS[depthStage(layer)]?.name ?? `Layer ${layer}`;
+export const depthName = (layer: number) => DEPTHS[depthStage(layer)]?.name ?? `Layer ${layer}`;
 
 const loaded = new Map<ModelId, Catalogue>();
 
@@ -53,7 +52,9 @@ export async function loadCatalogue(model: ModelId): Promise<Catalogue> {
   if (known) return known;
   const response = await fetch(`/catalogue-${model}.json`);
   if (!response.ok) {
-    throw new Error(`Loading the concept map of ${MODELS[model].fullName} failed with status ${response.status}`);
+    throw new Error(
+      `Loading the concept map of ${MODELS[model].fullName} failed with status ${response.status}`,
+    );
   }
   const catalogue: Catalogue = await response.json();
   loaded.set(model, catalogue);

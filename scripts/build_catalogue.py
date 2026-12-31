@@ -46,9 +46,7 @@ def read_layer(studied: StudiedModel, layer: int) -> tuple[list[dict], np.ndarra
     }
     noise = {i for la, i in json.loads(studied.chat_noise_path.read_text("utf-8")) if la == layer}
     with sqlite3.connect(EXAMPLES_PATH) as database:
-        grounding = dict(
-            database.execute("SELECT idx, grounding FROM examples WHERE layer = ?", (layer,))
-        )
+        grounding = dict(database.execute("SELECT idx, grounding FROM examples WHERE layer = ?", (layer,)))
     concepts, embeddings, seen = [], [], set()
     for row in read_rows(studied.neuronpedia_dir("labels", layer)):
         index = int(row["index"])
@@ -145,7 +143,7 @@ def main(model_name: str = "270m") -> None:
         print(f"\n[{number}] {name} ({len(members)})")
         print("   " + " | ".join(concepts[i]["label"][:45] for i in typical))
 
-    for concept, number, position in zip(concepts, region, positions):
+    for concept, number, position in zip(concepts, region, positions, strict=True):
         concept["region"] = int(number)
         concept["at"] = [round(float(value), 3) for value in position]
     studied.catalogue_path.parent.mkdir(parents=True, exist_ok=True)

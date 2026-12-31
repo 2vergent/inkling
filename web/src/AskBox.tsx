@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { type FormEvent, useState } from "react";
 import { Icon } from "./Icon";
 import { isRecorded } from "./recordings";
 

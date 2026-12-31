@@ -13,8 +13,8 @@ export function CoverageNote({ coverage: { shown, extracted } }: { coverage: Fra
       </div>
       <p>
         The dots explain <b>{percent(shown)}</b> of the activity here. Another{" "}
-        <b className="left-out-share">{percent(leftOut)}</b> is in patterns too common or unclear to
-        name. The rest is unexplained.
+        <b className="left-out-share">{percent(leftOut)}</b> is in patterns too common or unclear to name. The
+        rest is unexplained.
       </p>
     </section>
   );

@@ -52,9 +52,7 @@ async def think(body: ThinkRequest, request: Request) -> StreamingResponse:
         raise HTTPException(
             404, f"No concept #{steering.index} in layer {steering.layer}; expected one from the catalogue"
         )
-    return StreamingResponse(
-        stream_answer(brain, body.prompt, steering), media_type="application/x-ndjson"
-    )
+    return StreamingResponse(stream_answer(brain, body.prompt, steering), media_type="application/x-ndjson")
 
 
 @app.get("/api/concepts/{layer}/{index}")

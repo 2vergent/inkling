@@ -3,7 +3,11 @@ import { DEPTHS, depthName, depthStage, MODELS, type ModelId } from "./catalogue
 import recordedQuestions from "./recordedQuestions.json";
 import { isRecorded, recordingOf } from "./recordings";
 
-const files = import.meta.glob<string>("../public/recordings/*.jsonl", { query: "?raw", import: "default", eager: true });
+const files = import.meta.glob<string>("../public/recordings/*.jsonl", {
+  query: "?raw",
+  import: "default",
+  eager: true,
+});
 const models = Object.keys(MODELS) as ModelId[];
 
 describe("recordings", () => {
@@ -18,7 +22,10 @@ describe("recordings", () => {
     "holds a whole answer to %s from %s, using only that model's layers",
     (id, model) => {
       const recording = files[`../public/recordings/${id}-${model}.jsonl`];
-      const events = recording!.trim().split("\n").map((line) => JSON.parse(line));
+      const events = recording!
+        .trim()
+        .split("\n")
+        .map((line) => JSON.parse(line));
       expect(events[0].type).toBe("prompt");
       expect(events.at(-1).type).toBe("done");
       const layers = new Set(

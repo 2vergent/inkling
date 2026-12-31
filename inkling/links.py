@@ -45,7 +45,8 @@ def choose_story(
     for layer in sorted({c.layer for c in candidates}, reverse=True):
 
         def importance(position: int) -> float:
-            influence = effects.on_concepts[position, chosen].abs().sum().item()
+            # Reads the layers chosen so far: sorted() calls this before `chosen` is rebound below.
+            influence = effects.on_concepts[position, chosen].abs().sum().item()  # noqa: B023
             if effects.on_word is not None:
                 influence += abs(effects.on_word[position].item())
             return influence + INTENSITY_WEIGHT * candidates[position].intensity
@@ -69,17 +70,20 @@ def links_between(candidates: list[ActiveConcept], effects: Effects, chosen: lis
     return links
 
 
-def strongest_links(
-    candidates: list[ActiveConcept], effects: Effects, positions: list[int]
-) -> list[Link]:
+def strongest_links(candidates: list[ActiveConcept], effects: Effects, positions: list[int]) -> list[Link]:
     """The single strongest link, in or out, of each concept in `positions`.
 
     All of their links would be hundreds of lines; one each shows where every concept fits in.
     """
     links = {}
     for position in positions:
-        ends = [(position, target, effect) for target, effect in enumerate(effects.on_concepts[position].tolist())]
-        ends += [(source, position, effect) for source, effect in enumerate(effects.on_concepts[:, position].tolist())]
+        ends = [
+            (position, target, effect) for target, effect in enumerate(effects.on_concepts[position].tolist())
+        ]
+        ends += [
+            (source, position, effect)
+            for source, effect in enumerate(effects.on_concepts[:, position].tolist())
+        ]
         if effects.on_word is not None:
             ends.append((position, None, effects.on_word[position].item()))
         source, target, effect = max(ends, key=lambda end: abs(end[2]))
@@ -100,7 +104,9 @@ def remaining_links(
     links = []
     for place, source in enumerate(order):
         row = effects.on_concepts[source].tolist()
-        reached = [(target_place, candidates[target].key, row[target]) for target_place, target in enumerate(order)]
+        reached = [
+            (target_place, candidates[target].key, row[target]) for target_place, target in enumerate(order)
+        ]
         if effects.on_word is not None:
             reached.append((None, None, effects.on_word[source].item()))
         links += [

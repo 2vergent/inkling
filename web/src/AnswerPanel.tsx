@@ -1,4 +1,4 @@
-import { conceptKey, DEPTHS, depthStage, type ConceptRef } from "./catalogue";
+import { type ConceptRef, conceptKey, DEPTHS, depthStage } from "./catalogue";
 import { percent } from "./percent";
 import type { AnswerWord, Theme } from "./wholeAnswer";
 

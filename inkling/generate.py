@@ -170,7 +170,18 @@ class Brain:
             effects = self._switch_off_each(taps, token, before, active, scores, chosen)
             leaned_on = look_back.step(token, scores, chosen)
             guesses = self._top_guesses(scores)
-            yield self._frame("answering", answer.add(chosen), chosen, seen, guesses, active, covered, effects, None, leaned_on)
+            yield self._frame(
+                "answering",
+                answer.add(chosen),
+                chosen,
+                seen,
+                guesses,
+                active,
+                covered,
+                effects,
+                None,
+                leaned_on,
+            )
             token = torch.tensor([[chosen]])
 
     def _examine(
@@ -225,9 +236,13 @@ class Brain:
             earlier = [i for i, c in enumerate(candidates) if c.layer < layer]
             if not targets or not earlier:
                 continue
-            after = dictionary.encode(taps.recorded[layer][earlier])[:, [candidates[i].index for i in targets]]
+            after = dictionary.encode(taps.recorded[layer][earlier])[
+                :, [candidates[i].index for i in targets]
+            ]
             original = torch.tensor([candidates[i].activation for i in targets])
-            on_concepts[torch.tensor(earlier)[:, None], torch.tensor(targets)] = relative_loss(original, after)
+            on_concepts[torch.tensor(earlier)[:, None], torch.tensor(targets)] = relative_loss(
+                original, after
+            )
         if scores is None:
             return Effects(on_concepts, None)
         on_word = relative_loss(scores.softmax(-1)[chosen], replay.softmax(-1)[:, chosen])
@@ -282,7 +297,7 @@ class Brain:
         top = scores.softmax(dim=-1).topk(count)
         return [
             Guess(text=self.tokenizer.decode([token]), probability=probability)
-            for token, probability in zip(top.indices.tolist(), top.values.tolist())
+            for token, probability in zip(top.indices.tolist(), top.values.tolist(), strict=True)
         ]
 
 

@@ -97,16 +97,17 @@ def main(model_name: str = "270m") -> None:
     EXAMPLES_PATH.parent.mkdir(exist_ok=True)
     with sqlite3.connect(EXAMPLES_PATH) as database, ProcessPoolExecutor(max_workers=5) as pool:
         database.execute(
-            "CREATE TABLE IF NOT EXISTS examples (layer INT, idx INT, snippets TEXT, grounding REAL, promotes TEXT,"
+            "CREATE TABLE IF NOT EXISTS examples"
+            " (layer INT, idx INT, snippets TEXT, grounding REAL, promotes TEXT,"
             " PRIMARY KEY (layer, idx)) WITHOUT ROWID"
         )
         database.executemany("DELETE FROM examples WHERE layer = ?", [(layer,) for layer in studied.layers])
-        for summaries in pool.map(summarise, *zip(*jobs)):
+        for summaries in pool.map(summarise, *zip(*jobs, strict=True)):
             database.executemany(
                 "INSERT INTO examples (layer, idx, snippets, grounding) VALUES (?, ?, ?, ?)", summaries
             )
         for layer, promoted in zip(
-            studied.layers, pool.map(read_promoted_words, repeat(studied), studied.layers)
+            studied.layers, pool.map(read_promoted_words, repeat(studied), studied.layers), strict=True
         ):
             database.executemany(
                 "UPDATE examples SET promotes = ? WHERE layer = ? AND idx = ?",

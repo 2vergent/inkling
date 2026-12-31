@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { advance, stageAt, type Position } from "./timeline";
+import { advance, type Position, stageAt } from "./timeline";
 
 const START: Position = { frame: 0, progress: 0 };
 
@@ -25,7 +25,9 @@ export function usePlayback(available: number, complete: boolean, onProgress: (p
       position.current = next;
       onProgress(next.progress);
       const stage = stageAt(next.progress);
-      setShown((now) => (now.frame === next.frame && now.stage === stage ? now : { frame: next.frame, stage }));
+      setShown((now) =>
+        now.frame === next.frame && now.stage === stage ? now : { frame: next.frame, stage },
+      );
     },
     [onProgress],
   );
@@ -79,5 +81,16 @@ export function usePlayback(available: number, complete: boolean, onProgress: (p
     [moveTo],
   );
 
-  return { ...shown, playing, speed, overview, setPlaying, setSpeed, setOverview, restart, inspect, playFrom };
+  return {
+    ...shown,
+    playing,
+    speed,
+    overview,
+    setPlaying,
+    setSpeed,
+    setOverview,
+    restart,
+    inspect,
+    playFrom,
+  };
 }

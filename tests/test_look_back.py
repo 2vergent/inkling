@@ -29,4 +29,7 @@ def test_a_character_split_over_several_pieces_stays_whole():
 def test_effects_too_small_to_matter_are_dropped():
     words = question_words(["a", " dog", " ran", " off"])
     kept = leanings(words, [0.049, 0.9, -0.8, 0.05])
-    assert [(leaning.word, leaning.text, leaning.effect) for leaning in kept] == [(1, "dog", 0.9), (3, "off", 0.05)]
+    assert [(leaning.word, leaning.text, leaning.effect) for leaning in kept] == [
+        (1, "dog", 0.9),
+        (3, "off", 0.05),
+    ]

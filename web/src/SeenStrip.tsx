@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { visibleText, type SeenPiece } from "./pieces";
+import { type SeenPiece, visibleText } from "./pieces";
 
 /** Everything the model can read at this step, growing by one piece at a time. */
 export function SeenStrip({ pieces }: { pieces: SeenPiece[] }) {
@@ -28,9 +28,9 @@ export function SeenStrip({ pieces }: { pieces: SeenPiece[] }) {
       <details className="aside">
         <summary>Is that all it has?</summary>
         <p>
-          Yes: your question, its own words so far, and hidden markers (dashed) that say who is
-          speaking. Each word it picks joins the strip, and it reads the longer strip to pick the
-          next. It has no other memory of a conversation, so every question here starts fresh.
+          Yes: your question, its own words so far, and hidden markers (dashed) that say who is speaking. Each
+          word it picks joins the strip, and it reads the longer strip to pick the next. It has no other
+          memory of a conversation, so every question here starts fresh.
         </p>
       </details>
     </section>

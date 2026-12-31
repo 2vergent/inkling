@@ -1,4 +1,4 @@
-import { useEffect, useRef, type RefObject } from "react";
+import { type RefObject, useEffect, useRef } from "react";
 import type { Catalogue, ConceptRef, Focus } from "./catalogue";
 import { BrainScene } from "./scene/BrainScene";
 import type { Frame } from "./think";
@@ -23,13 +23,7 @@ export function BrainView({ catalogue, frame, overview, traced, focus, scene, on
   const clearArea = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const created = new BrainScene(
-      container.current!,
-      clearArea.current!,
-      catalogue,
-      onOpen,
-      onOpenRegion,
-    );
+    const created = new BrainScene(container.current!, clearArea.current!, catalogue, onOpen, onOpenRegion);
     scene.current = created;
     return () => {
       scene.current = null;

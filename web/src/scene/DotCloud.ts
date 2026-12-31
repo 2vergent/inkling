@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import type { Catalogue } from "../catalogue";
-import { glowAround, type ActiveDot } from "./glow";
+import { type ActiveDot, glowAround } from "./glow";
 import { depthColor } from "./palette";
 
 const VERTEX = /* glsl */ `

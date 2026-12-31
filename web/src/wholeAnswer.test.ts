@@ -34,7 +34,12 @@ test("words keep their place in the run, without the question", () => {
 test("only a runner-up that nearly won is a close call", () => {
   const against = (probability: number) =>
     answerWords([
-      answering({ guesses: [{ text: "Romeo", probability: 0.33 }, { text: "The", probability }] }),
+      answering({
+        guesses: [
+          { text: "Romeo", probability: 0.33 },
+          { text: "The", probability },
+        ],
+      }),
     ])[0]!.closeCall?.text;
   expect(against(0.31)).toBe("The");
   expect(against(0.1)).toBeUndefined();
@@ -42,9 +47,16 @@ test("only a runner-up that nearly won is a close call", () => {
 
 test("the influence is the concept the word most depended on, never one holding it back", () => {
   const concepts = [concept(1), concept(2), concept(3)];
-  const toWord = (index: number, effect: number) => ({ source: [12, index] as [number, number], target: null, effect });
+  const toWord = (index: number, effect: number) => ({
+    source: [12, index] as [number, number],
+    target: null,
+    effect,
+  });
   const influence = (links: Frame["links"]) => answerWords([answering({ concepts, links })])[0]!.influence;
-  expect(influence([toWord(1, 0.2), toWord(2, 0.8), toWord(3, -0.9)])).toEqual({ concept: concepts[1], effect: 0.8 });
+  expect(influence([toWord(1, 0.2), toWord(2, 0.8), toWord(3, -0.9)])).toEqual({
+    concept: concepts[1],
+    effect: 0.8,
+  });
   expect(influence([toWord(3, -0.9)])).toBeNull();
   expect(influence([{ source: [12, 1], target: [15, 4], effect: 1 }])).toBeNull();
 });

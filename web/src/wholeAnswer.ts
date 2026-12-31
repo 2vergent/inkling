@@ -38,7 +38,13 @@ export function answerWords(frames: Frame[]): AnswerWord[] {
     const probability = chosen!.probability;
     const close = runnerUp && runnerUp.probability >= CLOSE_CALL * probability;
     return [
-      { frame: i, text: frame.text, probability, closeCall: close ? runnerUp : null, influence: strongestInfluence(frame) },
+      {
+        frame: i,
+        text: frame.text,
+        probability,
+        closeCall: close ? runnerUp : null,
+        influence: strongestInfluence(frame),
+      },
     ];
   });
 }

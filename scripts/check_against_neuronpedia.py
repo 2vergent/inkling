@@ -17,9 +17,13 @@ INDICES = (250, 900, 4000, 12000)
 URL = "https://www.neuronpedia.org/api/feature/gemma-3-{model}-it/{layer}-gemmascope-2-res-16k/{index}"
 
 
-def fetch_example(studied: StudiedModel, key: tuple[int, int]) -> tuple[int, int, list[str], list[float]] | None:
+def fetch_example(
+    studied: StudiedModel, key: tuple[int, int]
+) -> tuple[int, int, list[str], list[float]] | None:
     layer, index = key
-    with urllib.request.urlopen(URL.format(model=studied.name, layer=layer, index=index), timeout=40) as response:
+    with urllib.request.urlopen(
+        URL.format(model=studied.name, layer=layer, index=index), timeout=40
+    ) as response:
         examples = json.load(response)["activations"]
     if not examples:
         return None

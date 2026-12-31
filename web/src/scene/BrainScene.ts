@@ -1,5 +1,12 @@
 import * as THREE from "three";
-import { conceptKey, depthStage, type Catalogue, type Concept, type ConceptRef, type Focus } from "../catalogue";
+import {
+  type Catalogue,
+  type Concept,
+  type ConceptRef,
+  conceptKey,
+  depthStage,
+  type Focus,
+} from "../catalogue";
 import { linksOf } from "../links";
 import type { ActiveConcept, Frame, Link } from "../think";
 import { stageStart, WORD_STAGE } from "../timeline";
@@ -8,9 +15,9 @@ import { CameraRig } from "./CameraRig";
 import { DotCloud } from "./DotCloud";
 import { LinkThreads } from "./LinkThreads";
 import { LinkTubes } from "./LinkTubes";
-import { pickDot } from "./pickDot";
 import { depthColor } from "./palette";
-import { SceneLabels, type Obstacle } from "./SceneLabels";
+import { pickDot } from "./pickDot";
+import { type Obstacle, SceneLabels } from "./SceneLabels";
 
 const CENTRE = new THREE.Vector3();
 // Below this width only the newest concepts are named, or the names would hide the network.
@@ -73,9 +80,7 @@ export class BrainScene {
     private readonly onOpen: (concept: ConceptRef) => void,
     private readonly onOpenRegion: (region: number) => void,
   ) {
-    catalogue.concepts.forEach((concept, dot) =>
-      this.placed.set(conceptKey(concept), { concept, dot }),
-    );
+    catalogue.concepts.forEach((concept, dot) => this.placed.set(conceptKey(concept), { concept, dot }));
     this.scene.background = new THREE.Color("#0b0d14");
     container.append(this.renderer.domElement, this.labels.element);
     this.rig = new CameraRig(this.renderer.domElement, this.moves);
@@ -253,9 +258,7 @@ export class BrainScene {
   private lightStage(): void {
     if (!this.frame) return;
     // Rewinding replays from an unlit state, because `show` runs again for each new word.
-    const reached = this.frame.concepts.filter(
-      (_, i) => this.progress >= this.lit[i]!.appears,
-    );
+    const reached = this.frame.concepts.filter((_, i) => this.progress >= this.lit[i]!.appears);
     const wordLands = this.frame.phase === "reading" || this.progress >= stageStart(WORD_STAGE);
     const stage = reached.length + (wordLands ? 100 : 0);
     if (stage === this.stageLit) return;
@@ -307,8 +310,7 @@ export class BrainScene {
     if (!this.traced || this.traced === key) return true;
     return Boolean(
       this.drawnLinks.some(
-        (link) =>
-          this.isTraced(link) && [link.source, link.target].some((end) => end?.join(":") === key),
+        (link) => this.isTraced(link) && [link.source, link.target].some((end) => end?.join(":") === key),
       ),
     );
   }

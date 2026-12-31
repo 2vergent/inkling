@@ -26,8 +26,7 @@ class LayerTaps:
         self._dictionaries = dictionaries
         self._nudge = nudge
         self._hooks = [
-            model.model.layers[layer].register_forward_hook(self._make_hook(layer))
-            for layer in dictionaries
+            model.model.layers[layer].register_forward_hook(self._make_hook(layer)) for layer in dictionaries
         ]
 
     def __enter__(self) -> "LayerTaps":

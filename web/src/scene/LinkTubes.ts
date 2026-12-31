@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import type { Link } from "../think";
 import { depthStage } from "../catalogue";
+import type { Link } from "../think";
 import { stageStart, WORD_STAGE } from "../timeline";
 import { linkColor, linkCurve } from "./linkShape";
 
@@ -58,11 +58,7 @@ export class LinkTubes {
   /** `emphasised` decides which links stay bright; the rest fade. */
   update(progress: number, elapsed: number, emphasised: (link: Link) => boolean): void {
     for (const tube of this.tubes) {
-      const grown = THREE.MathUtils.clamp(
-        (progress - tube.departs) / (tube.arrives - tube.departs),
-        0,
-        1,
-      );
+      const grown = THREE.MathUtils.clamp((progress - tube.departs) / (tube.arrives - tube.departs), 0, 1);
       const bright = emphasised(tube.link);
       const index = tube.mesh.geometry.index!;
       // Whole triangles only: 6 sides, 2 triangles each, 3 corners per triangle.

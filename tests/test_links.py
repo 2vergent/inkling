@@ -1,7 +1,14 @@
 import torch
 
 from inkling.concepts import ActiveConcept
-from inkling.links import Effects, choose_story, links_between, relative_loss, remaining_links, strongest_links
+from inkling.links import (
+    Effects,
+    choose_story,
+    links_between,
+    relative_loss,
+    remaining_links,
+    strongest_links,
+)
 
 
 def concept(layer: int, index: int, intensity: float = 0.5) -> ActiveConcept:
@@ -37,7 +44,9 @@ def test_each_minor_concept_gets_only_its_strongest_link_in_or_out():
     on_concepts[0] = torch.tensor([0.0, 0.0, 0.2, 0.6])
     on_concepts[1] = torch.tensor([0.0, 0.0, -0.5, 0.0])
     effects = Effects(on_concepts, on_word=torch.tensor([0.1, 0.01, 0.3, 0.0]))
-    found = [(link.source, link.target, link.effect) for link in strongest_links(candidates, effects, [0, 2, 3])]
+    found = [
+        (link.source, link.target, link.effect) for link in strongest_links(candidates, effects, [0, 2, 3])
+    ]
     assert found == [((5, 1), (9, 4), 0.6), ((5, 2), (9, 3), -0.5)]
 
 

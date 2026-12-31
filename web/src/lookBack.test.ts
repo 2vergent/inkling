@@ -4,7 +4,12 @@ import { topLeanings } from "./lookBack";
 const leaning = (text: string, effect: number) => ({ word: 0, text, effect });
 
 test("the three strongest question words are listed in order", () => {
-  const found = topLeanings([leaning("a", 0.13), leaning("dog", 1), leaning("finds", 0.06), leaning("who", 0.09)])!;
+  const found = topLeanings([
+    leaning("a", 0.13),
+    leaning("dog", 1),
+    leaning("finds", 0.06),
+    leaning("who", 0.09),
+  ])!;
   expect(found.words.map(({ text }) => text)).toEqual(["dog", "a", "who"]);
 });
 

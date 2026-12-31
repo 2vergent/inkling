@@ -31,9 +31,7 @@ def main() -> None:
     brain = Brain(*load_language_model(), load_dictionaries(), catalogue)
     first, last = map(int, sys.argv[1:3] or (0, len(EXPERIMENTS)))
     for prompt, layer, words in EXPERIMENTS[first:last]:
-        index, info = next(
-            (index, info) for index, info in catalogue[layer].items() if words in info.label
-        )
+        index, info = next((index, info) for index, info in catalogue[layer].items() if words in info.label)
         print(f"\n### {prompt}  ~  L{layer} #{index} {info.label!r}")
         print(f"  normal: {''.join(s.text for s in brain.think(prompt, TOKENS))!r}")
         for level in LEVELS:

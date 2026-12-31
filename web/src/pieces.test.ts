@@ -28,9 +28,15 @@ const frame = (phase: Frame["phase"], seen: number, ...texts: string[]): Frame =
 // The answer's second word was joined to the blank piece before it.
 const run = {
   prompt,
-  frames: [frame("reading", 2, "Hi"), frame("reading", 3, "?"), frame("answering", 4, "It"), frame("answering", 6, " ", "7")],
+  frames: [
+    frame("reading", 2, "Hi"),
+    frame("reading", 3, "?"),
+    frame("answering", 4, "It"),
+    frame("answering", 6, " ", "7"),
+  ],
 };
-const texts = (position: number, landed: boolean) => piecesSeen(run, position, landed).map(({ text }) => text);
+const texts = (position: number, landed: boolean) =>
+  piecesSeen(run, position, landed).map(({ text }) => text);
 
 test("while reading, it sees the marker and the question so far", () => {
   expect(texts(0, true)).toEqual(["<bos>", "Hi"]);

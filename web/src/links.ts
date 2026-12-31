@@ -1,4 +1,4 @@
-import { conceptKey, type ConceptRef } from "./catalogue";
+import { type ConceptRef, conceptKey } from "./catalogue";
 import type { Frame, Link } from "./think";
 
 /** Every measurable link in or out of one concept at this word. */
@@ -12,6 +12,10 @@ export function linksOf(frame: Frame, concept: ConceptRef): Link[] {
   );
   const others = frame.other_links
     .filter(([source, target]) => source === place || target === place)
-    .map(([source, target, effect]) => ({ source: endAt(source), target: target === null ? null : endAt(target), effect }));
+    .map(([source, target, effect]) => ({
+      source: endAt(source),
+      target: target === null ? null : endAt(target),
+      effect,
+    }));
   return [...drawn, ...others];
 }

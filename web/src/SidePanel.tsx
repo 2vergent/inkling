@@ -1,4 +1,4 @@
-import { useEffect, useRef, type PointerEvent, type ReactNode } from "react";
+import { type PointerEvent, type ReactNode, useEffect, useRef } from "react";
 
 const SWIPE_PIXELS = 24;
 
@@ -41,7 +41,9 @@ export function SidePanel({ summary, expanded, onExpand, children }: Props) {
       >
         {summary}
       </button>
-      <div className="panel-body" ref={body}>{children}</div>
+      <div className="panel-body" ref={body}>
+        {children}
+      </div>
     </aside>
   );
 }

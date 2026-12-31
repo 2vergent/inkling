@@ -17,7 +17,15 @@ interface Props {
   onPlay: () => void;
 }
 
-export function PlaybackControls({ playback, frames, reached, finished, showCuts, onShowCuts, onPlay }: Props) {
+export function PlaybackControls({
+  playback,
+  frames,
+  reached,
+  finished,
+  showCuts,
+  onShowCuts,
+  onPlay,
+}: Props) {
   const { frame, playing, speed } = playback;
   const last = frames.length - 1;
   const atEnd = frame === last && finished;
@@ -56,10 +64,7 @@ export function PlaybackControls({ playback, frames, reached, finished, showCuts
       </button>
       <div className={frames.length > ROOM_FOR_GAPS ? "timeline dense" : "timeline"}>
         {frames.map((piece, i) => (
-          <span
-            key={i}
-            className={`${piece.phase} ${i < frame ? "played" : i === frame ? "current" : ""}`}
-          />
+          <span key={i} className={`${piece.phase} ${i < frame ? "played" : i === frame ? "current" : ""}`} />
         ))}
         <input
           type="range"

@@ -2,30 +2,30 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnswerPanel } from "./AnswerPanel";
 import { AskBox } from "./AskBox";
 import { BrainView } from "./BrainView";
+import { type Change, ConceptCard } from "./ConceptCard";
+import { ConceptSearch } from "./ConceptSearch";
 import {
-  conceptKey,
-  loadCatalogue,
   type Catalogue,
   type Concept,
   type ConceptRef,
+  conceptKey,
   type Focus,
+  loadCatalogue,
   type ModelId,
 } from "./catalogue";
-import { ConceptCard, type Change } from "./ConceptCard";
-import { ConceptSearch } from "./ConceptSearch";
 import { ModelSwitch } from "./ModelSwitch";
 import { NowPanel } from "./NowPanel";
-import { piecesSeen } from "./pieces";
 import { PlaybackControls } from "./PlaybackControls";
+import { piecesSeen } from "./pieces";
 import { Reality } from "./Reality";
 import { isRecorded } from "./recordings";
-import type { BrainScene } from "./scene/BrainScene";
 import { SidePanel } from "./SidePanel";
+import type { BrainScene } from "./scene/BrainScene";
 import { Trail } from "./Trail";
 import { Transcript } from "./Transcript";
-import { WORD_STAGE } from "./timeline";
 import type { Leaning } from "./think";
-import { useRuns, type Failure } from "./useRuns";
+import { WORD_STAGE } from "./timeline";
+import { type Failure, useRuns } from "./useRuns";
 import { answerWords, mainConcepts, runningThemes } from "./wholeAnswer";
 
 const NO_LEANINGS: Leaning[] = [];
@@ -62,7 +62,11 @@ export function App() {
   const answer = useMemo(() => {
     const frames = run?.frames.slice(0, landed) ?? [];
     const concepts = mainConcepts(frames);
-    return { words: answerWords(frames), concepts: concepts.map(({ concept }) => concept), themes: runningThemes(concepts) };
+    return {
+      words: answerWords(frames),
+      concepts: concepts.map(({ concept }) => concept),
+      themes: runningThemes(concepts),
+    };
   }, [run?.frames, landed]);
   const overview = playback.overview && answer.words.length > 0;
   // The question glows only while its answer word is on show, as in the side panel.
@@ -136,7 +140,11 @@ export function App() {
     return (
       <main className="loading">
         <h1>Inside a small AI's mind</h1>
-        {loadFailure ? <FailureNote failure={loadFailure} /> : <p className="hint pulse">Mapping its concepts…</p>}
+        {loadFailure ? (
+          <FailureNote failure={loadFailure} />
+        ) : (
+          <p className="hint pulse">Mapping its concepts…</p>
+        )}
       </main>
     );
   }
@@ -169,7 +177,11 @@ export function App() {
             onChoose={(wanted) => void askModel(asked, wanted)}
           />
         )}
-        {!run && <p className="hint">Watch a real AI read your question and pick each word. Or open any dot to see what it responds to.</p>}
+        {!run && (
+          <p className="hint">
+            Watch a real AI read your question and pick each word. Or open any dot to see what it responds to.
+          </p>
+        )}
         {run && (
           <div className="transcript">
             <Transcript
@@ -191,8 +203,8 @@ export function App() {
         )}
         {frame && showCuts && (
           <p className="hint">
-            Text is cut into pieces before the model reads it. It gets only the numbers, never the
-            letters, which is partly why chatbots can struggle with spelling.
+            Text is cut into pieces before the model reads it. It gets only the numbers, never the letters,
+            which is partly why chatbots can struggle with spelling.
           </p>
         )}
         {frame && run && (
@@ -210,7 +222,12 @@ export function App() {
       </footer>
       {(opened || frame) && (
         <SidePanel
-          summary={opened?.label ?? (overview ? `The whole answer${complete && run?.cutOff ? ", cut off at the length limit" : ""}` : "What lit up for this word")}
+          summary={
+            opened?.label ??
+            (overview
+              ? `The whole answer${complete && run?.cutOff ? ", cut off at the length limit" : ""}`
+              : "What lit up for this word")
+          }
           expanded={expanded}
           onExpand={setExpanded}
         >

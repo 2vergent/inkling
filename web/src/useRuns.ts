@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ModelId } from "./catalogue";
 import { recordingOf } from "./recordings";
-import { think, type Frame, type Steering } from "./think";
-import { joinBlanks } from "./timeline";
 import type { Run } from "./Transcript";
+import { type Frame, type Steering, think } from "./think";
+import { joinBlanks } from "./timeline";
 import { usePlayback } from "./usePlayback";
 
 export interface Failure {
@@ -31,12 +31,7 @@ export function useRuns(onProgress: (progress: number) => void) {
    * Adds a run to the transcript and streams it. Runs may overlap: the server answers one at a
    * time, so a changed answer waits for the normal one to finish.
    */
-  async function start(
-    question: string,
-    title: string,
-    earlier: Run[],
-    source: Parameters<typeof think>[0],
-  ) {
+  async function start(question: string, title: string, earlier: Run[], source: Parameters<typeof think>[0]) {
     const controller = new AbortController();
     const id = controller.signal;
     streams.current.push(controller);
@@ -78,7 +73,12 @@ export function useRuns(onProgress: (progress: number) => void) {
     if (!recording && model !== "270m") throw new Error(`No recording of ${model} answering “${question}”`);
     setAsked(question);
     for (const stream of streams.current.splice(0)) stream.abort();
-    void start(question, "Normal answer", [], recording ? { recording } : { prompt: question, steering: null });
+    void start(
+      question,
+      "Normal answer",
+      [],
+      recording ? { recording } : { prompt: question, steering: null },
+    );
   }
 
   /** Answers the same question with one concept turned up or down. */

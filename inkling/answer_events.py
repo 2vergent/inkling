@@ -9,7 +9,9 @@ from dataclasses import asdict
 from inkling.generate import Brain, Steering
 
 
-def answer_events(brain: Brain, prompt: str, max_tokens: int, steering: Steering | None = None) -> Iterator[str]:
+def answer_events(
+    brain: Brain, prompt: str, max_tokens: int, steering: Steering | None = None
+) -> Iterator[str]:
     """The whole prompt, then a line per word piece read or written, then how it ended."""
     started = time.perf_counter()
     yield _line("prompt", pieces=[asdict(piece) for piece in brain.prompt_pieces(prompt)])

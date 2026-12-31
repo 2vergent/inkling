@@ -6,10 +6,10 @@ import pytest
 import torch
 from fastapi.testclient import TestClient
 
+from inkling import server
 from inkling.concepts import ActiveConcept
 from inkling.generate import encode_prompt
 from inkling.layer_taps import LayerTaps
-from inkling import server
 from inkling.server import app
 
 # Needs the model files; run with `uv run pytest -m live`.
@@ -78,7 +78,10 @@ def test_nearly_every_other_active_concept_is_linked(france):
 def test_every_measured_link_is_sent_once_and_the_dots_explain_only_part(france):
     for frame in france:
         active = [(c["layer"], c["index"]) for c in frame["concepts"] + frame["also_active"]]
-        drawn = [(tuple(k["source"]), k["target"] and tuple(k["target"])) for k in frame["links"] + frame["side_links"]]
+        drawn = [
+            (tuple(k["source"]), k["target"] and tuple(k["target"]))
+            for k in frame["links"] + frame["side_links"]
+        ]
         others = [(active[s], None if t is None else active[t]) for s, t, _ in frame["other_links"]]
         assert len(set(drawn + others)) == len(set(drawn)) + len(others)
         assert all(target is None or source[0] < target[0] for source, target in others)
@@ -148,7 +151,10 @@ def test_answer_words_name_the_question_words_they_depended_on(client, monkeypat
 
 def test_each_piece_carries_the_number_the_model_really_used(client, france):
     tokenizer = client.app.state.brain.tokenizer
-    for phase, expected in [("reading", "What is the capital of France?"), ("answering", text(france, "answering"))]:
+    for phase, expected in [
+        ("reading", "What is the capital of France?"),
+        ("answering", text(france, "answering")),
+    ]:
         numbers = [frame["piece_id"] for frame in france if frame["phase"] == phase]
         assert numbers == tokenizer.encode(expected, add_special_tokens=False)
 
@@ -170,7 +176,15 @@ def test_the_model_sees_the_markers_the_question_and_its_own_words(client, franc
 
 def test_question_pieces_say_which_word_they_belong_to(france):
     reading = [(f["text"].strip(), f["question_word"]) for f in france if f["phase"] == "reading"]
-    assert reading == [("What", 0), ("is", 1), ("the", 2), ("capital", 3), ("of", 4), ("France", 5), ("?", None)]
+    assert reading == [
+        ("What", 0),
+        ("is", 1),
+        ("the", 2),
+        ("capital", 3),
+        ("of", 4),
+        ("France", 5),
+        ("?", None),
+    ]
 
 
 @torch.inference_mode()
@@ -190,7 +204,9 @@ def test_looking_back_leaves_the_answer_alone_and_matches_a_full_rerun(client, f
     visible[0, ids[0].tolist().index(brain.tokenizer.encode(" capital", add_special_tokens=False)[0])] = 0
     positions = torch.arange(upto.shape[1])[None]
     seen = brain.model(upto).logits[0, -1].softmax(-1)[chosen]
-    hidden = brain.model(upto, attention_mask=visible, position_ids=positions).logits[0, -1].softmax(-1)[chosen]
+    hidden = (
+        brain.model(upto, attention_mask=visible, position_ids=positions).logits[0, -1].softmax(-1)[chosen]
+    )
     assert float(1 - hidden / seen) == pytest.approx(effects_of(answering[step])["capital"], abs=0.02)
 
 

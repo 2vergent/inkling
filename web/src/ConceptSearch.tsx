@@ -1,5 +1,5 @@
-import { useMemo, useState, type KeyboardEvent } from "react";
-import { conceptKey, depthName, type Catalogue, type ConceptRef } from "./catalogue";
+import { type KeyboardEvent, useMemo, useState } from "react";
+import { type Catalogue, type ConceptRef, conceptKey, depthName } from "./catalogue";
 import { Icon } from "./Icon";
 import { searchConcepts } from "./searchConcepts";
 

@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import type { Link } from "../think";
 import { depthStage } from "../catalogue";
+import type { Link } from "../think";
 import { stageStart, WORD_STAGE } from "../timeline";
 import { linkColor, linkCurve } from "./linkShape";
 

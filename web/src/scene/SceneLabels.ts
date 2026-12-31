@@ -1,4 +1,4 @@
-import * as THREE from "three";
+import type * as THREE from "three";
 import { layOutLabels } from "./labelLayout";
 
 const MAX_SHIFT = 90;
@@ -79,8 +79,7 @@ export class SceneLabels {
       label.element.classList.toggle("crowded-out", !visible);
       if (offset === null) return;
       label.offset += (offset - label.offset) * 0.15;
-      label.element.style.transform =
-        `translate(-50%, -50%) translate(${box.x.toFixed(1)}px, ${(box.y + label.offset).toFixed(1)}px)`;
+      label.element.style.transform = `translate(-50%, -50%) translate(${box.x.toFixed(1)}px, ${(box.y + label.offset).toFixed(1)}px)`;
     });
   }
 }

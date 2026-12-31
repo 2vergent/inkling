@@ -27,12 +27,10 @@ class Leaning:
 def question_words(pieces: list[str]) -> list[QuestionWord]:
     """Groups word pieces into whole words, without the punctuation around them."""
     starts = [
-        i
-        for i, piece in enumerate(pieces)
-        if i == 0 or piece[:1].isspace() or pieces[i - 1][-1:].isspace()
+        i for i, piece in enumerate(pieces) if i == 0 or piece[:1].isspace() or pieces[i - 1][-1:].isspace()
     ]
     words = []
-    for start, end in zip(starts, starts[1:] + [len(pieces)]):
+    for start, end in zip(starts, starts[1:] + [len(pieces)], strict=True):
         while start < end and _is_punctuation(pieces[start]):
             start += 1
         while start < end and _is_punctuation(pieces[end - 1]):
@@ -53,7 +51,7 @@ def _is_punctuation(piece: str) -> bool:
 def leanings(words: list[QuestionWord], effects: list[float]) -> list[Leaning]:
     return [
         Leaning(position, word.text, round(effect, 3))
-        for position, (word, effect) in enumerate(zip(words, effects))
+        for position, (word, effect) in enumerate(zip(words, effects, strict=True))
         if effect >= MIN_EFFECT
     ]
 
