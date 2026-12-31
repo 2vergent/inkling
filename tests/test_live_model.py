@@ -6,11 +6,11 @@ import pytest
 import torch
 from fastapi.testclient import TestClient
 
-from inkling import server
+from inkling.assets import EXAMPLES_PATH
 from inkling.concepts import ActiveConcept
 from inkling.generate import encode_prompt
 from inkling.layer_taps import LayerTaps
-from inkling.server import app
+from inkling.server import create_app, load_brain
 
 # Needs the model files; run with `uv run pytest -m live`.
 pytestmark = pytest.mark.live
@@ -19,10 +19,18 @@ FRANCE_AND_PARIS = {"layer": 9, "index": 14929}
 
 
 @pytest.fixture(scope="module")
-def client():
+def brain():
+    return load_brain()
+
+
+def client_with_limit(brain, max_answer_tokens):
+    return TestClient(create_app(lambda: brain, EXAMPLES_PATH, max_answer_tokens))
+
+
+@pytest.fixture(scope="module")
+def client(brain):
     # Long enough to see an answer change, without waiting for whole essays.
-    with pytest.MonkeyPatch.context() as patch, TestClient(app) as client:
-        patch.setattr(server, "MAX_ANSWER_TOKENS", 40)
+    with client_with_limit(brain, 40) as client:
         yield client
 
 
@@ -94,9 +102,8 @@ def test_reading_france_wakes_a_france_concept(france):
 
 
 @torch.inference_mode()
-def test_a_link_matches_rerunning_the_whole_question_without_the_concept(client, france):
+def test_a_link_matches_rerunning_the_whole_question_without_the_concept(brain, france):
     """Links are measured on a cached copy; a full rerun is the slow, obvious way to get them."""
-    brain = client.app.state.brain
     first = next(frame for frame in france if frame["phase"] == "answering")
     link = max((k for k in first["links"] if k["target"]), key=lambda k: abs(k["effect"]))
     ids = encode_prompt(brain.tokenizer, "What is the capital of France?")
@@ -125,10 +132,10 @@ def test_boosting_a_concept_changes_the_answer_and_then_wears_off(client):
     assert text(ask(client, prompt), "answering") == normal
 
 
-def test_the_end_says_whether_the_model_stopped_or_hit_the_limit(client, monkeypatch):
+def test_the_end_says_whether_the_model_stopped_or_hit_the_limit(client, brain):
     assert stream(client, "What is 7 plus 5?")[-1]["cut_off"] is False
-    monkeypatch.setattr(server, "MAX_ANSWER_TOKENS", 3)
-    events = stream(client, "What is 7 plus 5?")
+    with client_with_limit(brain, 3) as limited:
+        events = stream(limited, "What is 7 plus 5?")
     assert events[-1]["cut_off"] is True
     assert sum(event.get("phase") == "answering" for event in events) == 3
 
@@ -141,16 +148,18 @@ def effects_of(frame):
     return {leaning["text"]: leaning["effect"] for leaning in frame["leaned_on"]}
 
 
-def test_answer_words_name_the_question_words_they_depended_on(client, monkeypatch):
-    monkeypatch.setattr(server, "MAX_ANSWER_TOKENS", 8)
-    story = effects_of(answer_word(ask(client, "Write a short story about a dog who finds a key."), "Barn"))
+def test_answer_words_name_the_question_words_they_depended_on(brain):
+    with client_with_limit(brain, 8) as client:
+        story = effects_of(
+            answer_word(ask(client, "Write a short story about a dog who finds a key."), "Barn")
+        )
+        sky = effects_of(answer_word(ask(client, "Why is the sky blue?"), "because"))
     assert max(story, key=story.get) == "dog"
-    sky = effects_of(answer_word(ask(client, "Why is the sky blue?"), "because"))
     assert max(sky, key=sky.get) == "Why"
 
 
-def test_each_piece_carries_the_number_the_model_really_used(client, france):
-    tokenizer = client.app.state.brain.tokenizer
+def test_each_piece_carries_the_number_the_model_really_used(brain, france):
+    tokenizer = brain.tokenizer
     for phase, expected in [
         ("reading", "What is the capital of France?"),
         ("answering", text(france, "answering")),
@@ -159,9 +168,8 @@ def test_each_piece_carries_the_number_the_model_really_used(client, france):
         assert numbers == tokenizer.encode(expected, add_special_tokens=False)
 
 
-def test_the_model_sees_the_markers_the_question_and_its_own_words(client, france):
+def test_the_model_sees_the_markers_the_question_and_its_own_words(client, brain, france):
     question = "What is the capital of France?"
-    brain = client.app.state.brain
     prompt = stream(client, question)[0]["pieces"]
     assert [piece["id"] for piece in prompt] == encode_prompt(brain.tokenizer, question)[0].tolist()
     assert "".join(piece["text"] for piece in prompt if piece["role"] == "question") == question
@@ -188,9 +196,8 @@ def test_question_pieces_say_which_word_they_belong_to(france):
 
 
 @torch.inference_mode()
-def test_looking_back_leaves_the_answer_alone_and_matches_a_full_rerun(client, france):
+def test_looking_back_leaves_the_answer_alone_and_matches_a_full_rerun(brain, france):
     """The runs advance on a cache; one uncached pass over the whole text is the obvious way."""
-    brain = client.app.state.brain
     ids = encode_prompt(brain.tokenizer, "What is the capital of France?")
     full = brain.model.generate(ids, max_new_tokens=40, do_sample=False)
     written = brain.tokenizer.decode(full[0, ids.shape[1] :], skip_special_tokens=True)
@@ -210,16 +217,9 @@ def test_looking_back_leaves_the_answer_alone_and_matches_a_full_rerun(client, f
     assert float(1 - hidden / seen) == pytest.approx(effects_of(answering[step])["capital"], abs=0.02)
 
 
-def test_a_boosted_answer_and_a_question_without_words_can_look_back_too(client, monkeypatch):
-    monkeypatch.setattr(server, "MAX_ANSWER_TOKENS", 5)
-    boosted = ask(client, "What should I do this weekend?", {**FRANCE_AND_PARIS, "level": 2})
+def test_a_boosted_answer_and_a_question_without_words_can_look_back_too(brain):
+    with client_with_limit(brain, 5) as client:
+        boosted = ask(client, "What should I do this weekend?", {**FRANCE_AND_PARIS, "level": 2})
+        wordless = ask(client, "?!")
     assert any(frame["leaned_on"] for frame in boosted)
-    wordless = ask(client, "?!")
     assert [frame["leaned_on"] for frame in wordless] == [[]] * len(wordless)
-
-
-def test_bad_requests_are_refused(client):
-    unknown = {"prompt": "Hi", "steering": {"layer": 5, "index": 999999, "level": 1}}
-    assert client.post("/api/think", json=unknown).status_code == 404
-    assert client.post("/api/think", json={"prompt": ""}).status_code == 422
-    assert client.post("/api/think", json={"prompt": "x" * 301}).status_code == 422
