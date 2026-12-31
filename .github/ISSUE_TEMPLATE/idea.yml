@@ -1,0 +1,14 @@
+name: Idea
+description: Something the page could show or do.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What should a visitor be able to see or do?
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why would it help a curious beginner?
