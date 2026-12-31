@@ -29,14 +29,14 @@ export const MODELS = {
 export type ModelId = keyof typeof MODELS;
 
 /**
- * The layers we can read, earliest first. No layer number appears in both models. Their muted colours
- * are the only colour on the page.
+ * The layers we can read, earliest first. No layer number appears in both models. Their colours are
+ * the only colour on the page: soft, but saturated enough that a lit dot reads as its depth.
  */
 export const DEPTHS: readonly { name: string; color: string; layers: Record<ModelId, number> }[] = [
-  { name: "Early", color: "#86b8a7", layers: { "270m": 5, "1b": 7 } },
-  { name: "Middle", color: "#8fa9cc", layers: { "270m": 9, "1b": 13 } },
-  { name: "Late", color: "#a99fce", layers: { "270m": 12, "1b": 17 } },
-  { name: "Final", color: "#c9a08c", layers: { "270m": 15, "1b": 22 } },
+  { name: "Early", color: "#77cfb2", layers: { "270m": 5, "1b": 7 } },
+  { name: "Middle", color: "#779dcf", layers: { "270m": 9, "1b": 13 } },
+  { name: "Late", color: "#8a77cf", layers: { "270m": 12, "1b": 17 } },
+  { name: "Final", color: "#cf9577", layers: { "270m": 15, "1b": 22 } },
 ];
 
 /** Position in `DEPTHS` of a layer of either model. */

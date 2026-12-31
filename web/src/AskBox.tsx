@@ -2,11 +2,11 @@ import { type FormEvent, useState } from "react";
 import recordedQuestions from "./recordedQuestions.json";
 
 interface Props {
-  showExamples: boolean;
   onAsk: (question: string) => void;
 }
 
-export function AskBox({ showExamples, onAsk }: Props) {
+/** The question box, with the recorded examples as one row of short labels above it. */
+export function AskBox({ onAsk }: Props) {
   const [question, setQuestion] = useState("");
 
   function submit(event: FormEvent) {
@@ -19,19 +19,24 @@ export function AskBox({ showExamples, onAsk }: Props) {
 
   return (
     <>
-      {showExamples && (
-        <div className="examples">
-          {recordedQuestions.map(({ id, question: example }) => (
-            <button type="button" key={id} onClick={() => onAsk(example)}>
-              {example}
-            </button>
+      <div className="examples">
+        <span className="note" id="examples-label">
+          Try
+        </span>
+        <ul aria-labelledby="examples-label">
+          {recordedQuestions.map(({ id, label, question: example }) => (
+            <li key={id}>
+              <button type="button" title={example} onClick={() => onAsk(example)}>
+                {label}
+              </button>
+            </li>
           ))}
-        </div>
-      )}
+        </ul>
+      </div>
       <form onSubmit={submit}>
         <input
           aria-label="Your question"
-          placeholder={showExamples ? "Or ask your own question…" : "Ask something else…"}
+          placeholder="Ask a small AI anything and watch it think…"
           value={question}
           maxLength={300}
           onChange={(event) => setQuestion(event.target.value)}

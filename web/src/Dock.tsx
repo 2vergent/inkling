@@ -1,10 +1,9 @@
-import type { Ref } from "react";
+import { type Ref, useEffect, useRef, useState } from "react";
 import { AskBox } from "./AskBox";
-import { MODELS, type ModelId } from "./catalogue";
+import type { ModelId } from "./catalogue";
 import { FailureNote } from "./FailureNote";
 import { ModelSwitch } from "./ModelSwitch";
 import { PlaybackControls } from "./PlaybackControls";
-import recordedQuestions from "./recordedQuestions.json";
 import { isRecorded } from "./recordings";
 import { Transcript } from "./Transcript";
 import type { Leaning } from "./think";
@@ -24,7 +23,10 @@ interface Props {
   onPlay: () => void;
 }
 
-/** The panel against the bottom of the frame: the examples and the question box, then the answer. */
+/**
+ * The panel against the bottom of the frame. Before a question it is only the examples and the
+ * question box; once an answer plays, the box folds away behind "New question" to leave the network room.
+ */
 export function Dock({
   dockRef,
   question,
@@ -39,35 +41,47 @@ export function Dock({
   const { asked, runs: all, active, reached, playback, inspectWord } = question;
   const run = all[active];
   const frame = run?.frames[playback.frame];
+  const [askingAgain, setAskingAgain] = useState(false);
+  const askArea = useRef<HTMLDivElement>(null);
   // A changed answer always runs live; the normal one plays from a recording when there is one.
   const recorded = active === 0 && isRecorded(asked);
 
+  useEffect(() => {
+    if (askingAgain) askArea.current!.querySelector("input")!.focus();
+  }, [askingAgain]);
+
+  function ask(text: string, wanted: ModelId) {
+    setAskingAgain(false);
+    onAsk(text, wanted);
+  }
+
   return (
-    <footer className="dock" ref={dockRef}>
+    <footer className={run ? "dock answering" : "dock"} ref={dockRef}>
       <span aria-hidden="true" className="crossing left" />
       <span aria-hidden="true" className="crossing right" />
-      <div className="title-bar">
-        <h2>{run ? "The answer" : "Ask it something"}</h2>
-        <p className="note">
-          {run
-            ? `${MODELS[model].fullName} · ${recorded ? "recorded" : "live"}`
-            : `${recordedQuestions.length} examples · 2 models`}
-        </p>
-      </div>
+      {run && (
+        <div className="title-bar">
+          <h2>The answer</h2>
+          <div className="dock-actions">
+            <ModelSwitch
+              model={model}
+              recorded={isRecorded(asked)}
+              onChoose={(wanted) => ask(asked, wanted)}
+            />
+            <p className="note">{recorded ? "Recorded" : "Live"}</p>
+            <button
+              type="button"
+              className="quiet"
+              aria-expanded={askingAgain}
+              onClick={() => setAskingAgain(!askingAgain)}
+            >
+              New question
+            </button>
+          </div>
+        </div>
+      )}
       <div className="dock-body">
         {failure && <FailureNote failure={failure} />}
-        {run && (
-          <ModelSwitch
-            model={model}
-            recorded={isRecorded(asked)}
-            onChoose={(wanted) => onAsk(asked, wanted)}
-          />
-        )}
-        {!run && (
-          <p className="hint">
-            Watch a real AI read your question and pick each word. Or open any dot to see what it responds to.
-          </p>
-        )}
         {run && (
           <div className="transcript">
             <Transcript
@@ -105,7 +119,11 @@ export function Dock({
           />
         )}
       </div>
-      <AskBox showExamples={!run} onAsk={(question) => onAsk(question, "270m")} />
+      {(!run || askingAgain) && (
+        <div ref={askArea}>
+          <AskBox onAsk={(text) => ask(text, "270m")} />
+        </div>
+      )}
     </footer>
   );
 }

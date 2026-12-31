@@ -11,6 +11,7 @@ import {
   depthName,
   type Focus,
   loadCatalogue,
+  MODELS,
   type ModelId,
 } from "./catalogue";
 import { Dock } from "./Dock";
@@ -35,6 +36,8 @@ export function App() {
   const [model, setModel] = useState<ModelId>("270m");
   const [catalogue, setCatalogue] = useState<Catalogue | null>(null);
   const latestQuestion = useRef(0);
+  /** The model whose concept map is loading, while the visitor switches to it. */
+  const [switchingTo, setSwitchingTo] = useState<ModelId | null>(null);
   const [loadFailure, setLoadFailure] = useState<Failure | null>(null);
   const [focus, setFocus] = useState<Focus | null>(null);
   const [hovered, setHovered] = useState<ConceptRef | null>(null);
@@ -117,16 +120,22 @@ export function App() {
   async function askModel(question: string, wanted: ModelId) {
     const number = ++latestQuestion.current;
     setLoadFailure(null);
+    // A later question replaces an earlier one's switch, so this is set on every question.
+    setSwitchingTo(wanted === model ? null : wanted);
+    // The old answer would keep moving behind the loading note.
+    if (wanted !== model) setPlaying(false);
     try {
       const itsCatalogue = await loadCatalogue(wanted);
       // Something else was asked while this map was loading.
       if (number !== latestQuestion.current) return;
+      setSwitchingTo(null);
       setHovered(null);
       watchWholeMind();
       setCatalogue(itsCatalogue);
       setModel(wanted);
       ask(question, wanted);
     } catch (cause) {
+      if (number === latestQuestion.current) setSwitchingTo(null);
       setLoadFailure({ message: (cause as Error).message, retry: () => void askModel(question, wanted) });
     }
   }
@@ -150,8 +159,14 @@ export function App() {
   }
 
   return (
-    <main className={expanded && (opened || frame) ? "sheet-open" : ""}>
+    <main
+      className={[expanded && (opened || frame) && "sheet-open", switchingTo && "switching"]
+        .filter(Boolean)
+        .join(" ")}
+    >
       <BrainView
+        // Each model has its own network: a fresh view fades it in rather than swapping it in one frame.
+        key={model}
         catalogue={catalogue}
         frame={frame}
         // An open card lists its links for the current word, so the network shows those.
@@ -162,6 +177,11 @@ export function App() {
         onOpen={open}
         onOpenRegion={openRegion}
       />
+      {switchingTo && (
+        <p className="switch-note note pulse" role="status">
+          Loading the {MODELS[switchingTo].name.toLowerCase()}'s concepts…
+        </p>
+      )}
       <header>
         <span aria-hidden="true" className="crossing left" />
         <h1>Inkling</h1>
@@ -190,13 +210,28 @@ export function App() {
               ? `The whole answer${complete && run?.cutOff ? ", cut off at the length limit" : ""}`
               : "What lit up for this word")
           }
-          title={opened ? "Concept" : overview ? "The whole answer" : "What lit up for this word"}
+          heading={
+            opened ? (
+              <h2>Concept</h2>
+            ) : answer.words.length > 0 ? (
+              <fieldset className="tabs" aria-label="What the panel shows">
+                <button type="button" aria-pressed={!overview} onClick={() => playback.setOverview(false)}>
+                  This word
+                </button>
+                <button type="button" aria-pressed={overview} onClick={() => playback.setOverview(true)}>
+                  Whole answer
+                </button>
+              </fieldset>
+            ) : (
+              <h2>What lit up for this word</h2>
+            )
+          }
           note={
             opened
               ? `${depthName(opened.layer)} · layer ${opened.layer}`
               : overview
                 ? `${answer.words.length} words`
-                : `Piece ${playback.frame + 1}`
+                : `${playback.frame + 1} / ${run!.frames.length}`
           }
           expanded={expanded}
           onExpand={setExpanded}
@@ -217,41 +252,27 @@ export function App() {
               onOpen={open}
               onChange={changeConcept}
             />
+          ) : overview ? (
+            <AnswerPanel
+              words={answer.words}
+              themes={answer.themes}
+              complete={complete}
+              cutOff={run!.cutOff}
+              onInspect={(word) => inspectWord(active, word)}
+              onHover={setHovered}
+              onOpen={open}
+            />
           ) : (
-            <>
-              {answer.words.length > 0 && (
-                <div className="view-switch">
-                  <button type="button" aria-pressed={!overview} onClick={() => playback.setOverview(false)}>
-                    This word
-                  </button>
-                  <button type="button" aria-pressed={overview} onClick={() => playback.setOverview(true)}>
-                    Whole answer
-                  </button>
-                </div>
-              )}
-              {overview ? (
-                <AnswerPanel
-                  words={answer.words}
-                  themes={answer.themes}
-                  complete={complete}
-                  cutOff={run!.cutOff}
-                  onInspect={(word) => inspectWord(active, word)}
-                  onHover={setHovered}
-                  onOpen={open}
-                />
-              ) : (
-                frame && (
-                  <NowPanel
-                    model={model}
-                    frame={frame}
-                    seen={piecesSeen(run!, playback.frame, playback.stage >= WORD_STAGE)}
-                    stage={playback.stage}
-                    onHover={setHovered}
-                    onOpen={open}
-                  />
-                )
-              )}
-            </>
+            frame && (
+              <NowPanel
+                model={model}
+                frame={frame}
+                seen={piecesSeen(run!, playback.frame, playback.stage >= WORD_STAGE)}
+                stage={playback.stage}
+                onHover={setHovered}
+                onOpen={open}
+              />
+            )
           )}
         </SidePanel>
       )}

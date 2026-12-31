@@ -29,14 +29,6 @@ export function SeenStrip({ pieces }: { pieces: SeenPiece[] }) {
           </li>
         ))}
       </ol>
-      <details className="aside">
-        <summary>Is that all it has?</summary>
-        <p>
-          Yes: your question, its own words so far, and hidden markers (dashed) that say who is speaking. Each
-          word it picks joins the strip, and it reads the longer strip to pick the next. It has no other
-          memory of a conversation, so every question here starts fresh.
-        </p>
-      </details>
     </section>
   );
 }

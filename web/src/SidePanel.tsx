@@ -5,8 +5,8 @@ const SWIPE_PIXELS = 24;
 interface Props {
   /** Names the content; what the collapsed sheet shows on a phone. */
   summary: string;
-  /** Heads the panel on wide screens, where an open concept's card already shows its name. */
-  title: string;
+  /** The left of the title bar: a heading, or the tabs that switch what the panel shows. */
+  heading: ReactNode;
   /** A short fact about the content, at the end of its title bar. */
   note: string;
   expanded: boolean;
@@ -15,7 +15,7 @@ interface Props {
 }
 
 /** A side panel on wide screens; on phones, a sheet pulled up from the bottom. */
-export function SidePanel({ summary, title, note, expanded, onExpand, children }: Props) {
+export function SidePanel({ summary, heading, note, expanded, onExpand, children }: Props) {
   const pressedAt = useRef(0);
   const body = useRef<HTMLDivElement>(null);
   // biome-ignore lint/correctness/useExhaustiveDependencies(summary): new content starts at its top
@@ -30,10 +30,8 @@ export function SidePanel({ summary, title, note, expanded, onExpand, children }
 
   return (
     <aside className={expanded ? "panel expanded" : "panel"}>
-      <div className="title-bar">
-        <h2>{title}</h2>
-        <p className="note">{note}</p>
-      </div>
+      <span aria-hidden="true" className="crossing top" />
+      <span aria-hidden="true" className="crossing bottom" />
       <button
         type="button"
         className="sheet-handle"
@@ -51,6 +49,10 @@ export function SidePanel({ summary, title, note, expanded, onExpand, children }
       >
         {summary}
       </button>
+      <div className="title-bar">
+        {heading}
+        <p className="note">{note}</p>
+      </div>
       <div className="panel-body" ref={body}>
         {children}
       </div>

@@ -18,8 +18,17 @@ const VERTEX = /* glsl */ `
   void main() {
     float lit = mix(glowBefore, glowAfter, blend);
     if (abs(region - explored) < 0.5) lit = max(lit, exploredGlow);
-    vColor = mix(tint * (0.45 + 0.95 * lit), vec3(1.0), spark * 0.6);
-    vAlpha = clamp(0.08 + 0.8 * lit + spark, 0.0, 1.0);
+    // 0 for the unused floor, 1 from about half lit: how much of the glow's colour a dot shows.
+    float glowing = smoothstep(0.15, 0.55, lit);
+    // A fully lit dot shows its depth's colour as it is: brightening it further washed it towards white.
+    vec3 color = tint * (0.45 + 0.55 * lit);
+    // Half-lit dots are dim and see-through, so on black they read as grey: lift their colour and
+    // opacity, and push the colour away from grey, so the patch around a concept shows its depth.
+    color *= 1.0 + 0.4 * glowing * (1.0 - lit);
+    color = clamp(mix(vec3(dot(color, vec3(0.299, 0.587, 0.114))), color, 1.0 + 0.7 * glowing), 0.0, 1.0);
+    // Only the strongest concepts whiten at the core; weaker ones keep their depth's colour.
+    vColor = mix(color, vec3(1.0), 0.45 * smoothstep(0.5, 1.0, spark));
+    vAlpha = clamp(0.08 + 0.8 * lit + 0.25 * glowing * (1.0 - lit) + spark, 0.0, 1.0);
     vec4 view = modelViewMatrix * vec4(position, 1.0);
     gl_Position = projectionMatrix * view;
     gl_PointSize = pixels * (0.010 + 0.012 * lit + 0.025 * spark) / -view.z;
@@ -41,7 +50,7 @@ const UNUSED_GLOW = 0.14;
 const EXPLORED_GLOW = 0.5;
 
 export interface Spark extends ActiveDot {
-  /** 0–1: size and whiteness of the dot itself. */
+  /** 0–1: size of the dot itself; above 0.5 it also whitens. */
   spark: number;
 }
 
