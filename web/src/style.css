@@ -1018,7 +1018,9 @@ dialog .close {
   *,
   ::before,
   ::after {
+    /* biome-ignore lint/complexity/noImportantStyles: must beat every more specific animation */
     animation: none !important;
+    /* biome-ignore lint/complexity/noImportantStyles: must beat every more specific transition */
     transition: none !important;
   }
 }
