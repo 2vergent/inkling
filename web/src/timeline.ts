@@ -28,7 +28,8 @@ export function advance(position: Position, seconds: number, speed: number, avai
 
 /**
  * Passes on only pieces with something to show. Lone spaces and line breaks have no word to
- * explain, so each becomes a space in front of the next piece, which still lists them.
+ * explain, so each becomes a space in front of the next piece, which still lists them. An empty
+ * piece holds part of a character that a later piece completes, so it joins that one with no space.
  */
 export function joinBlanks(onFrame: (frame: Frame) => void): (frame: PieceFrame) => void {
   let gap = "";
@@ -36,7 +37,7 @@ export function joinBlanks(onFrame: (frame: Frame) => void): (frame: PieceFrame)
   return ({ piece_id, ...frame }) => {
     pieces.push({ text: frame.text, id: piece_id });
     if (frame.text.trim() === "") {
-      gap = " ";
+      if (frame.text !== "") gap = " ";
       return;
     }
     onFrame({ ...frame, text: gap + frame.text, pieces });

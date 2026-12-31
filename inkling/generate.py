@@ -14,23 +14,12 @@ from inkling.concepts import (
     Coverage,
     active_concepts,
     coverage,
-    distinct_labels,
 )
 from inkling.layer_taps import LayerTaps, Nudge
-from inkling.links import (
-    Effects,
-    Link,
-    choose_story,
-    links_between,
-    relative_loss,
-    remaining_links,
-    strongest_links,
-)
+from inkling.links import Effects, Link, arrange, relative_loss
 from inkling.look_back import Leaning, LookBack, question_words
+from inkling.prompt import PiecewiseText, encode_prompt, question_span
 
-# Only strong concepts can be main ones, however large a faint one's effect.
-CONTENDERS_PER_LAYER = 6
-SHOWN_PER_LAYER = 2
 # Room for the model to finish a short story or explanation by itself.
 MAX_ANSWER_TOKENS = 160
 
@@ -84,24 +73,6 @@ class Frame:
     leaned_on: list[Leaning]
 
 
-def encode_prompt(tokenizer, prompt: str) -> torch.Tensor:
-    return tokenizer.apply_chat_template(
-        [{"role": "user", "content": prompt}],
-        add_generation_prompt=True,
-        return_tensors="pt",
-        return_dict=True,
-    )["input_ids"]
-
-
-def question_span(tokenizer, ids: list[int]) -> tuple[int, int]:
-    """Where the user's own words sit between the chat markers."""
-    # The question follows "<start_of_turn>", "user" and a line break.
-    start = ids.index(tokenizer.convert_tokens_to_ids("<start_of_turn>")) + 3
-    end_marker = tokenizer.convert_tokens_to_ids("<end_of_turn>")
-    # Search from the back, because the user may have typed the marker themselves.
-    return start, len(ids) - 1 - ids[::-1].index(end_marker)
-
-
 class Brain:
     def __init__(
         self,
@@ -119,7 +90,7 @@ class Brain:
         """Everything the model reads before it answers."""
         ids = encode_prompt(self.tokenizer, prompt)[0].tolist()
         start, end = question_span(self.tokenizer, ids)
-        question = _PiecewiseText(self.tokenizer)
+        question = PiecewiseText(self.tokenizer)
         return [
             PromptPiece("question", question.add(token), token)
             if start <= position < end
@@ -156,7 +127,7 @@ class Brain:
     ) -> Iterator[Frame]:
         ends = self.model.generation_config.eos_token_id
         ends = set(ends if isinstance(ends, list) else [ends])
-        answer = _PiecewiseText(self.tokenizer)
+        answer = PiecewiseText(self.tokenizer)
         token = ids[:, -1:]
         for seen in range(ids.shape[1], ids.shape[1] + max_tokens):
             before = copy.deepcopy(cache)
@@ -261,27 +232,18 @@ class Brain:
         question_word: int | None,
         leaned_on: list[Leaning],
     ) -> Frame:
-        contenders = {
-            concept.key
-            for layer in self.dictionaries
-            for concept in distinct_labels([c for c in active if c.layer == layer])[:CONTENDERS_PER_LAYER]
-        }
-        eligible = [i for i, concept in enumerate(active) if concept.key in contenders]
-        story = choose_story(active, effects, SHOWN_PER_LAYER, eligible)
-        others = [i for i in range(len(active)) if i not in story]
-        links = links_between(active, effects, story)
-        side_links = strongest_links(active, effects, others)
+        arrangement = arrange(active, effects, list(self.dictionaries))
         return Frame(
             phase=phase,
             text=text,
             piece_id=piece_id,
             seen=seen,
             guesses=guesses,
-            concepts=[active[i] for i in story],
-            links=links,
-            also_active=[active[i] for i in others],
-            side_links=side_links,
-            other_links=remaining_links(active, effects, story + others, links + side_links),
+            concepts=arrangement.concepts,
+            links=arrangement.links,
+            also_active=arrangement.also_active,
+            side_links=arrangement.side_links,
+            other_links=arrangement.other_links,
             coverage=covered,
             question_word=question_word,
             leaned_on=leaned_on,
@@ -299,16 +261,3 @@ class Brain:
             Guess(text=self.tokenizer.decode([token]), probability=probability)
             for token, probability in zip(top.indices.tolist(), top.values.tolist(), strict=True)
         ]
-
-
-class _PiecewiseText:
-    """Splits text into the part each token added, keeping spaces and multi-token characters."""
-
-    def __init__(self, tokenizer):
-        self._tokenizer = tokenizer
-        self._tokens: list[int] = []
-
-    def add(self, token: int) -> str:
-        before = self._tokenizer.decode(self._tokens)
-        self._tokens.append(token)
-        return self._tokenizer.decode(self._tokens)[len(before) :]

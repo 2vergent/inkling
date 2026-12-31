@@ -26,9 +26,7 @@ class Leaning:
 
 def question_words(pieces: list[str]) -> list[QuestionWord]:
     """Groups word pieces into whole words, without the punctuation around them."""
-    starts = [
-        i for i, piece in enumerate(pieces) if i == 0 or piece[:1].isspace() or pieces[i - 1][-1:].isspace()
-    ]
+    starts = [i for i in range(len(pieces)) if _starts_word(pieces, i)]
     words = []
     for start, end in zip(starts, starts[1:] + [len(pieces)], strict=True):
         while start < end and _is_punctuation(pieces[start]):
@@ -40,11 +38,18 @@ def question_words(pieces: list[str]) -> list[QuestionWord]:
     return words
 
 
-def _is_punctuation(piece: str) -> bool:
-    """Symbols such as "+" and emoji carry meaning, so they count as words.
+def _starts_word(pieces: list[str], i: int) -> bool:
+    """An empty piece holds the start of a character that a later piece completes, so it joins that word."""
+    if i == 0:
+        return True
+    if pieces[i - 1] == "":
+        return False
+    shown = next((piece for piece in pieces[i:] if piece), "")
+    return shown[:1].isspace() or pieces[i - 1][-1:].isspace()
 
-    An empty piece is the rest of a character that began in the piece before it.
-    """
+
+def _is_punctuation(piece: str) -> bool:
+    """Symbols such as "+" and emoji carry meaning, so they count as words."""
     return piece != "" and all(unicodedata.category(character)[0] in "PZC" for character in piece)
 
 

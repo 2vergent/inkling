@@ -8,8 +8,8 @@ from fastapi.testclient import TestClient
 
 from inkling.assets import EXAMPLES_PATH
 from inkling.concepts import ActiveConcept
-from inkling.generate import encode_prompt
 from inkling.layer_taps import LayerTaps
+from inkling.prompt import encode_prompt
 from inkling.server import create_app, load_brain
 
 # Needs the model files; run with `uv run pytest -m live`.

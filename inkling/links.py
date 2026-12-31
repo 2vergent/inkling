@@ -8,12 +8,15 @@ from dataclasses import dataclass
 
 import torch
 
-from inkling.concepts import ActiveConcept
+from inkling.concepts import ActiveConcept, distinct_labels
 
 # Weaker effects are too small to be worth a line on screen.
 MIN_EFFECT = 0.05
 # Lets a strong concept with few measurable effects still beat a faint one with none.
 INTENSITY_WEIGHT = 0.3
+# Only strong concepts can be main ones, however large a faint one's effect.
+CONTENDERS_PER_LAYER = 6
+SHOWN_PER_LAYER = 2
 
 
 @dataclass(frozen=True)
@@ -91,6 +94,39 @@ def strongest_links(candidates: list[ActiveConcept], effects: Effects, positions
             # Two concepts can be each other's strongest, which is still one line.
             links[source, target] = _link(candidates, source, target, effect)
     return list(links.values())
+
+
+@dataclass(frozen=True)
+class Arrangement:
+    """What one word shows: its main concepts and their links, then everything else that was active."""
+
+    concepts: list[ActiveConcept]
+    links: list[Link]
+    also_active: list[ActiveConcept]
+    side_links: list[Link]
+    # Ends are places in `concepts` followed by `also_active`.
+    other_links: list[tuple[int, int | None, float]]
+
+
+def arrange(active: list[ActiveConcept], effects: Effects, layers: list[int]) -> Arrangement:
+    """Picks the main concepts from the strongest of each layer, and sorts every link into its place."""
+    contenders = {
+        concept.key
+        for layer in layers
+        for concept in distinct_labels([c for c in active if c.layer == layer])[:CONTENDERS_PER_LAYER]
+    }
+    eligible = [i for i, concept in enumerate(active) if concept.key in contenders]
+    story = choose_story(active, effects, SHOWN_PER_LAYER, eligible)
+    others = [i for i in range(len(active)) if i not in story]
+    links = links_between(active, effects, story)
+    side_links = strongest_links(active, effects, others)
+    return Arrangement(
+        concepts=[active[i] for i in story],
+        links=links,
+        also_active=[active[i] for i in others],
+        side_links=side_links,
+        other_links=remaining_links(active, effects, story + others, links + side_links),
+    )
 
 
 def remaining_links(

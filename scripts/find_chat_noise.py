@@ -11,7 +11,7 @@ from collections import Counter
 import torch
 
 from inkling.assets import MODELS, load_dictionaries, load_language_model
-from inkling.generate import encode_prompt, question_span
+from inkling.prompt import encode_prompt, question_span
 
 PROMPTS = [
     "What is the capital of Japan?",

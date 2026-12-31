@@ -23,7 +23,9 @@ def test_punctuation_is_left_out_but_symbols_with_meaning_stay():
 
 
 def test_a_character_split_over_several_pieces_stays_whole():
-    assert grouped(["Is", " �", "", "", "?"])[1][1] == [1, 2, 3]
+    # The pieces before the last hold part of the character and show nothing until it is complete.
+    assert grouped(["Is", "", "", " \U00013000", "?"]) == [("Is", [0]), ("\U00013000", [1, 2, 3])]
+    assert grouped(["Hi ", "", "\U00013000"]) == [("Hi", [0]), ("\U00013000", [1, 2])]
 
 
 def test_effects_too_small_to_matter_are_dropped():

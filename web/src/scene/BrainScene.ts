@@ -17,6 +17,7 @@ import { LinkThreads } from "./LinkThreads";
 import { LinkTubes } from "./LinkTubes";
 import { depthColor } from "./palette";
 import { pickDot } from "./pickDot";
+import { type RegionBounds, regionBounds } from "./regions";
 import { type Obstacle, SceneLabels } from "./SceneLabels";
 
 const CENTRE = new THREE.Vector3();
@@ -63,7 +64,7 @@ export class BrainScene {
   private stageLit = -1;
   private drawnLinks: Link[] = [];
   private traced: string | null = null;
-  private readonly regionBounds: { centre: THREE.Vector3; radius: number; bottom: number }[];
+  private readonly regionBounds: RegionBounds[];
   private pressedAt = { x: 0, y: 0 };
   private pointer: { x: number; y: number } | null = null;
   private hovered: Concept | null = null;
@@ -89,7 +90,7 @@ export class BrainScene {
     this.dots = new DotCloud(catalogue);
     this.links = new LinkTubes(this.moves);
     this.scene.add(this.dots.points, this.links.group, this.threads.lines);
-    this.regionBounds = catalogue.regions.map((_, region) => this.measureRegion(region));
+    this.regionBounds = regionBounds(catalogue.concepts, catalogue.regions.length);
     this.labelRegions();
 
     this.renderer.domElement.addEventListener("pointerdown", this.rememberPress);
@@ -337,19 +338,6 @@ export class BrainScene {
     this.labels.remove(WORD_LABEL);
     this.links.show([], () => CENTRE);
     this.threads.show([], () => CENTRE);
-  }
-
-  private measureRegion(region: number) {
-    const box = new THREE.Box3();
-    for (const concept of this.catalogue.concepts) {
-      if (concept.region === region) box.expandByPoint(new THREE.Vector3(...concept.at));
-    }
-    const size = box.getSize(new THREE.Vector3());
-    return {
-      centre: box.getCenter(new THREE.Vector3()),
-      radius: Math.max(size.x, size.y, size.z) / 2,
-      bottom: box.min.y,
-    };
   }
 
   private labelRegions(): void {
