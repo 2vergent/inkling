@@ -22,6 +22,7 @@ describe("recordings", () => {
     "holds a whole answer to %s from %s, using only that model's layers",
     (id, model) => {
       const recording = files[`../public/recordings/${id}-${model}.jsonl`];
+      expect(recording, `web/public/recordings/${id}-${model}.jsonl: run npm run fetch-data`).toBeDefined();
       const events = recording!
         .trim()
         .split("\n")
