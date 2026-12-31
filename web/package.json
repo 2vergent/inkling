@@ -10,7 +10,8 @@
     "build": "tsc --noEmit && vite build",
     "test": "vitest run",
     "check": "biome ci . && tsc --noEmit && vitest run",
-    "fix": "biome check --write ."
+    "fix": "biome check --write .",
+    "fetch-data": "node scripts/fetch-data.mjs"
   },
   "dependencies": {
     "react": "^19.3.1",
