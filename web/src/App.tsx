@@ -251,10 +251,10 @@ export function App() {
             <>
               {answer.words.length > 0 && (
                 <div className="view-switch">
-                  <button aria-pressed={!overview} onClick={() => playback.setOverview(false)}>
+                  <button type="button" aria-pressed={!overview} onClick={() => playback.setOverview(false)}>
                     This word
                   </button>
-                  <button aria-pressed={overview} onClick={() => playback.setOverview(true)}>
+                  <button type="button" aria-pressed={overview} onClick={() => playback.setOverview(true)}>
                     Whole answer
                   </button>
                 </div>
@@ -295,7 +295,9 @@ function FailureNote({ failure }: { failure: Failure }) {
       <p>
         The model isn't answering right now. <small>{failure.message}</small>
       </p>
-      <button onClick={failure.retry}>Try again</button>
+      <button type="button" onClick={failure.retry}>
+        Try again
+      </button>
     </div>
   );
 }

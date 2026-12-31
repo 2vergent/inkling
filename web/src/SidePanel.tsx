@@ -26,6 +26,7 @@ export function SidePanel({ summary, expanded, onExpand, children }: Props) {
   return (
     <aside className={expanded ? "panel expanded" : "panel"}>
       <button
+        type="button"
         className="sheet-handle"
         aria-expanded={expanded}
         onPointerDown={(event) => {

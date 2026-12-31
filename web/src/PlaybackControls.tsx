@@ -42,6 +42,7 @@ export function PlaybackControls({
   return (
     <div className="controls">
       <button
+        type="button"
         className="icon-button"
         aria-label="Previous word"
         onClick={() => playback.inspect(Math.max(0, frame - 1))}
@@ -49,6 +50,7 @@ export function PlaybackControls({
         <Icon name="previous" />
       </button>
       <button
+        type="button"
         className="icon-button main"
         aria-label={atEnd ? "Replay" : playing ? "Pause" : "Play"}
         onClick={toggle}
@@ -56,6 +58,7 @@ export function PlaybackControls({
         <Icon name={atEnd ? "replay" : playing ? "pause" : "play"} />
       </button>
       <button
+        type="button"
         className="icon-button"
         aria-label="Next word"
         onClick={() => playback.inspect(Math.min(last, frame + 1))}
@@ -77,17 +80,19 @@ export function PlaybackControls({
         />
       </div>
       <button
+        type="button"
         className="quiet"
         aria-label={`Speed ${speed} times. Change to ${nextSpeed} times`}
         onClick={() => playback.setSpeed(nextSpeed)}
       >
         {speed}×
       </button>
-      <button className="quiet" aria-pressed={showCuts} onClick={() => onShowCuts(!showCuts)}>
+      <button type="button" className="quiet" aria-pressed={showCuts} onClick={() => onShowCuts(!showCuts)}>
         Show the cuts
       </button>
       {answerStart > frame && (
         <button
+          type="button"
           className="quiet"
           onClick={() => {
             onPlay();

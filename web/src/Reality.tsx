@@ -5,12 +5,22 @@ export function Reality() {
   const dialog = useRef<HTMLDialogElement>(null);
   return (
     <>
-      <button className="quiet" aria-label="How it works" onClick={() => dialog.current?.showModal()}>
+      <button
+        type="button"
+        className="quiet"
+        aria-label="How it works"
+        onClick={() => dialog.current?.showModal()}
+      >
         <Icon name="help" /> <span className="wide-only">How it works</span>
       </button>
       {/* Escape closes the dialog and must not also zoom the network out. */}
       <dialog ref={dialog} aria-labelledby="reality-title" onKeyDown={(event) => event.stopPropagation()}>
-        <button className="icon-button close" aria-label="Close" onClick={() => dialog.current?.close()}>
+        <button
+          type="button"
+          className="icon-button close"
+          aria-label="Close"
+          onClick={() => dialog.current?.close()}
+        >
           <Icon name="close" />
         </button>
         <h2 id="reality-title" className="card-title">

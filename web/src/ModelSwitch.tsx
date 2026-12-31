@@ -14,6 +14,7 @@ export function ModelSwitch({ model, recorded, onChoose }: Props) {
       <div className="view-switch" role="group" aria-label="Which model answers">
         {(Object.keys(MODELS) as ModelId[]).map((id) => (
           <button
+            type="button"
             key={id}
             aria-pressed={id === model}
             disabled={!recorded && id !== model}

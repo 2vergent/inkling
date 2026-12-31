@@ -33,7 +33,7 @@ export function AskBox({ showExamples, onAsk }: Props) {
       {showExamples && (
         <div className="examples">
           {EXAMPLES.map((example) => (
-            <button key={example} onClick={() => onAsk(example)}>
+            <button type="button" key={example} onClick={() => onAsk(example)}>
               {example}
               {isRecorded(example) && <small>2 models</small>}
             </button>
@@ -48,7 +48,7 @@ export function AskBox({ showExamples, onAsk }: Props) {
           maxLength={300}
           onChange={(event) => setQuestion(event.target.value)}
         />
-        <button className="icon-button main" aria-label="Ask">
+        <button type="submit" className="icon-button main" aria-label="Ask">
           <Icon name="send" />
         </button>
       </form>

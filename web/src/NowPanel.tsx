@@ -49,6 +49,7 @@ export function NowPanel({ model, frame, seen, stage, onHover, onOpen }: Props) 
                 .filter((concept) => concept.layer === depth.layers[model])
                 .map((concept) => (
                   <button
+                    type="button"
                     key={conceptKey(concept)}
                     className="concept"
                     title={`${percent(concept.intensity)} of its strongest`}

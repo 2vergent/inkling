@@ -26,7 +26,11 @@ export function AnswerPanel({ words, themes, complete, cutOff, onInspect, onHove
       <ol className="answer-words">
         {words.map(({ frame, text, probability, closeCall, influence }) => (
           <li key={frame}>
-            <button className={closeCall || influence ? "decisive" : ""} onClick={() => onInspect(frame)}>
+            <button
+              type="button"
+              className={closeCall || influence ? "decisive" : ""}
+              onClick={() => onInspect(frame)}
+            >
               <span className="certainty">
                 <span>{text.trim()}</span>
                 <span className="track">
@@ -59,6 +63,7 @@ export function AnswerPanel({ words, themes, complete, cutOff, onInspect, onHove
             {themes.map(({ concept, frames }) => (
               <li key={conceptKey(concept)}>
                 <button
+                  type="button"
                   className="theme"
                   onPointerEnter={() => onHover(concept)}
                   onPointerLeave={() => onHover(null)}

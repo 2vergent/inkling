@@ -53,6 +53,7 @@ export function Transcript({ runs, active, frame, stage, reached, leanedOn, show
               const effect = piece.question_word === null ? undefined : effects.get(piece.question_word);
               return (
                 <button
+                  type="button"
                   key={f}
                   ref={isActive && frame === f ? current : undefined}
                   className={effect === undefined ? "word" : "word leaned-on"}

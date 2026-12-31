@@ -46,7 +46,7 @@ export function ConceptCard({ concept, regionName, frame, changeBlocked, onClose
 
   return (
     <section className="card" aria-label={`Inside the concept ${concept.label}`}>
-      <button className="icon-button close" aria-label="Close" onClick={onClose}>
+      <button type="button" className="icon-button close" aria-label="Close" onClick={onClose}>
         <Icon name="close" />
       </button>
       <h2 className="card-title">{concept.label}</h2>
@@ -85,7 +85,7 @@ export function ConceptCard({ concept, regionName, frame, changeBlocked, onClose
       {!changeBlocked && (
         <div className="changes">
           {CHANGES.map((change) => (
-            <button key={change.name} onClick={() => onChange(concept, change)}>
+            <button type="button" key={change.name} onClick={() => onChange(concept, change)}>
               {change.name}
             </button>
           ))}
@@ -114,7 +114,7 @@ function Wiring({ concept, frame, onOpen }: WiringProps) {
     if (!end) return <span>the word “{frame.text.trim()}”</span>;
     const [layer, index] = end;
     return (
-      <button className="link" onClick={() => onOpen({ layer, index })}>
+      <button type="button" className="link" onClick={() => onOpen({ layer, index })}>
         {labels.get(end.join(":"))}
       </button>
     );
@@ -141,7 +141,7 @@ function Wiring({ concept, frame, onOpen }: WiringProps) {
         ))}
       </ul>
       {links.length > FIRST_LINKS && (
-        <button className="link" onClick={() => setShowAll(!showAll)}>
+        <button type="button" className="link" onClick={() => setShowAll(!showAll)}>
           {showAll ? `Show the strongest ${FIRST_LINKS}` : `Show all ${links.length}`}
         </button>
       )}

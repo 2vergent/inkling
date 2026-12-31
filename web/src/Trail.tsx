@@ -21,7 +21,7 @@ export function Trail({ regions, focus, onFocus }: Props) {
             {i === steps.length - 1 ? (
               <span aria-current="location">{step.name}</span>
             ) : (
-              <button className="link" onClick={() => onFocus(step.focus)}>
+              <button type="button" className="link" onClick={() => onFocus(step.focus)}>
                 {step.name}
               </button>
             )}
