@@ -31,11 +31,14 @@ export function BrainView({ catalogue, frame, overview, traced, focus, scene, on
     };
   }, [catalogue, onOpen, onOpenRegion, scene]);
 
+  // A new catalogue builds a new scene above, which starts empty and untraced.
+  // biome-ignore lint/correctness/useExhaustiveDependencies(catalogue): stands for the new scene
   useEffect(() => {
     if (overview) scene.current?.showOverview(overview);
     else scene.current?.show(frame);
   }, [frame, overview, scene, catalogue]);
-  useEffect(() => scene.current?.trace(traced), [traced, scene, frame, overview]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies(catalogue): stands for the new scene
+  useEffect(() => scene.current?.trace(traced), [traced, scene, catalogue]);
   useEffect(() => scene.current?.flyTo(focus), [focus, scene]);
 
   return (

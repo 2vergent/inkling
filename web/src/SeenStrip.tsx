@@ -4,9 +4,11 @@ import { type SeenPiece, visibleText } from "./pieces";
 /** Everything the model can read at this step, growing by one piece at a time. */
 export function SeenStrip({ pieces }: { pieces: SeenPiece[] }) {
   const strip = useRef<HTMLOListElement>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies(pieces.length): scrolls to each new piece
   useEffect(() => {
     const element = strip.current!;
     // Keeps the newest piece in view, also when a phone's sheet opens or a scrollbar narrows the panel.
+    // A new observer reports straight away, so each new piece also scrolls into view.
     const watcher = new ResizeObserver(() => {
       element.scrollLeft = element.scrollWidth;
     });

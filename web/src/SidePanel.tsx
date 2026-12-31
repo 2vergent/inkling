@@ -14,6 +14,7 @@ interface Props {
 export function SidePanel({ summary, expanded, onExpand, children }: Props) {
   const pressedAt = useRef(0);
   const body = useRef<HTMLDivElement>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies(summary): new content starts at its top
   useEffect(() => {
     body.current!.scrollTop = 0;
   }, [summary]);

@@ -31,6 +31,9 @@ interface Props {
 
 export function Transcript({ runs, active, frame, stage, reached, leanedOn, showCuts, onInspect }: Props) {
   const current = useRef<HTMLButtonElement>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies(active): the current word may have moved
+  // biome-ignore lint/correctness/useExhaustiveDependencies(frame): the current word may have moved
+  // biome-ignore lint/correctness/useExhaustiveDependencies(showCuts): the current word changes size
   useEffect(() => {
     // Newer browsers return a promise here, which React would mistake for a clean-up function.
     void current.current?.scrollIntoView({ block: "nearest" });

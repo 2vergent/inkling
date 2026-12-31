@@ -73,6 +73,7 @@ export function App() {
   const leanedOn = frame && !overview && playback.stage >= WORD_STAGE ? frame.leaned_on : NO_LEANINGS;
   const complete = Boolean(run?.finished) && landed === run?.frames.length;
   // The hovered button may have gone with the old view, without a leave event.
+  // biome-ignore lint/correctness/useExhaustiveDependencies(overview): the effect is the reset itself
   useEffect(() => setHovered(null), [overview]);
 
   const conceptsByKey = useMemo(
