@@ -57,13 +57,15 @@ export function ConceptSearch({ catalogue, onOpen }: Props) {
         onKeyDown={onKeyDown}
       />
       {open && (
-        <ul id="search-results" role="listbox" aria-label="Matching concepts">
-          {results.length === 0 && <li className="hint">No concept has that in its name.</li>}
+        <div id="search-results" className="results" role="listbox" aria-label="Matching concepts">
+          {results.length === 0 && <div className="hint">No concept has that in its name.</div>}
           {results.map((concept, i) => (
-            <li
+            // biome-ignore lint/a11y/useKeyWithClickEvents: focus stays in the box, whose keys pick an option
+            <div
               key={conceptKey(concept)}
               id={`result-${i}`}
               role="option"
+              tabIndex={-1}
               aria-selected={i === picked}
               // Keeps focus in the box, so the list is still there when the click lands.
               onPointerDown={(event) => event.preventDefault()}
@@ -73,9 +75,9 @@ export function ConceptSearch({ catalogue, onOpen }: Props) {
               <small>
                 {catalogue.regions[concept.region]} · {depthName(concept.layer)}
               </small>
-            </li>
+            </div>
           ))}
-        </ul>
+        </div>
       )}
     </div>
   );

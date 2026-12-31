@@ -11,7 +11,7 @@ interface Props {
 export function ModelSwitch({ model, recorded, onChoose }: Props) {
   return (
     <div className="model-switch">
-      <div className="view-switch" role="group" aria-label="Which model answers">
+      <fieldset className="view-switch" aria-label="Which model answers">
         {(Object.keys(MODELS) as ModelId[]).map((id) => (
           <button
             type="button"
@@ -23,7 +23,7 @@ export function ModelSwitch({ model, recorded, onChoose }: Props) {
             {MODELS[id].name}
           </button>
         ))}
-      </div>
+      </fieldset>
       <small className="hint">
         {recorded
           ? `${MODELS[model].fullName}, recorded earlier. Each model has its own network.`

@@ -19,7 +19,7 @@ interface Props {
 
 /** `onOpen` and `onOpenRegion` must be stable: a new function rebuilds the whole scene. */
 export function BrainView({ catalogue, frame, overview, traced, focus, scene, onOpen, onOpenRegion }: Props) {
-  const container = useRef<HTMLDivElement>(null);
+  const container = useRef<HTMLElement>(null);
   const clearArea = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -43,10 +43,9 @@ export function BrainView({ catalogue, frame, overview, traced, focus, scene, on
 
   return (
     <>
-      <div
+      <section
         ref={container}
         className="brain"
-        role="group"
         aria-label="3D network of the model's concepts. Search finds any concept by name, and the active ones are listed in the side panel."
       />
       <div ref={clearArea} className="clear-area" />

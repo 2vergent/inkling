@@ -9,15 +9,7 @@
     "rules": {
       "preset": "recommended",
       // tsconfig's noUncheckedIndexedAccess makes `!` the deliberate "this index exists" marker.
-      "style": { "noNonNullAssertion": "off" },
-      // Found when Biome was adopted; warnings until they are fixed, so new code is still checked.
-      "a11y": {
-        "noNoninteractiveElementToInteractiveRole": "warn",
-        "noNoninteractiveTabindex": "warn",
-        "useFocusableInteractive": "warn",
-        "useKeyWithClickEvents": "warn",
-        "useSemanticElements": "warn"
-      }
+      "style": { "noNonNullAssertion": "off" }
     }
   },
   "assist": { "actions": { "source": { "organizeImports": "on" } } }
