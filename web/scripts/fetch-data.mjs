@@ -1,26 +1,16 @@
 // Downloads the page's data (catalogues and recorded answers) from a GitHub Release into web/public.
 // Usage: npm run fetch-data. Set GITHUB_TOKEN to avoid the API's limit of 60 requests an hour.
 
-import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { checkDigest, destinationOf, isUnchanged } from "./pageData.mjs";
 
 const REPOSITORY = "2vergent/inkling";
 // Bump when recordings or catalogues change shape, and publish a release with that tag (docs/data-pipeline.md).
 const DATA_RELEASE = "data-v1";
 
 const PUBLIC_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "public");
-
-function destinationOf(assetName) {
-  if (/^catalogue-[\w-]+\.json$/.test(assetName)) return join(PUBLIC_DIR, assetName);
-  if (/^[\w-]+\.jsonl$/.test(assetName)) return join(PUBLIC_DIR, "recordings", assetName);
-  return null;
-}
-
-function sha256(bytes) {
-  return `sha256:${createHash("sha256").update(bytes).digest("hex")}`;
-}
 
 async function readIfPresent(path) {
   try {
@@ -46,15 +36,12 @@ async function getRelease() {
 }
 
 async function fetchAsset(asset, destination) {
-  const existing = await readIfPresent(destination);
-  if (existing && asset.digest && sha256(existing) === asset.digest) return "unchanged";
+  if (isUnchanged(await readIfPresent(destination), asset)) return "unchanged";
 
   const response = await fetch(asset.browser_download_url);
   if (!response.ok) throw new Error(`Downloading ${asset.name} failed with status ${response.status}`);
   const bytes = Buffer.from(await response.arrayBuffer());
-  if (asset.digest && sha256(bytes) !== asset.digest) {
-    throw new Error(`${asset.name} does not match its published digest ${asset.digest}`);
-  }
+  checkDigest(bytes, asset);
   await mkdir(dirname(destination), { recursive: true });
   await writeFile(destination, bytes);
   return "downloaded";
@@ -62,7 +49,7 @@ async function fetchAsset(asset, destination) {
 
 const release = await getRelease();
 const wanted = release.assets
-  .map((asset) => ({ asset, destination: destinationOf(asset.name) }))
+  .map((asset) => ({ asset, destination: destinationOf(PUBLIC_DIR, asset.name) }))
   .filter(({ destination }) => destination !== null);
 if (wanted.length === 0) throw new Error(`Release ${DATA_RELEASE} has no catalogue or recording files`);
 
