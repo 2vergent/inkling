@@ -8,16 +8,22 @@ interface Props {
 
 /** Where the visitor is, with a way back up: Whole mind › Region › Concept. */
 export function Trail({ regions, focus, onFocus }: Props) {
-  const steps: { name: string; focus: Focus | null }[] = [{ name: "Whole mind", focus: null }];
+  const steps: { level: "mind" | "region" | "concept"; name: string; focus: Focus | null }[] = [
+    { level: "mind", name: "Whole mind", focus: null },
+  ];
   if (focus) {
-    steps.push({ name: regions[focus.region]!, focus: { region: focus.region, concept: null } });
-    if (focus.concept) steps.push({ name: focus.concept.label, focus });
+    steps.push({
+      level: "region",
+      name: regions[focus.region]!,
+      focus: { region: focus.region, concept: null },
+    });
+    if (focus.concept) steps.push({ level: "concept", name: focus.concept.label, focus });
   }
   return (
     <nav className="trail" aria-label="Where you are">
       <ol>
         {steps.map((step, i) => (
-          <li key={i}>
+          <li key={step.level}>
             {i === steps.length - 1 ? (
               <span aria-current="location">{step.name}</span>
             ) : (

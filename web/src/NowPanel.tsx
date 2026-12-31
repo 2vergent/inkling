@@ -92,6 +92,7 @@ export function NowPanel({ model, frame, seen, stage, onHover, onOpen }: Props) 
               <h3>Words it considered</h3>
               <ul className="guesses">
                 {frame.guesses.map((guess, i) => (
+                  // biome-ignore lint/suspicious/noArrayIndexKey: a row is a rank; two guesses can read alike
                   <li key={i}>
                     <span>{guess.text.trim() || "␣"}</span>
                     <span className="track">

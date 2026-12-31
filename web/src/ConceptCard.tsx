@@ -58,6 +58,7 @@ export function ConceptCard({ concept, regionName, frame, changeBlocked, onClose
       {error && <p role="alert">{error}</p>}
       {!details && !error && <p className="hint pulse">Loading examples…</p>}
       {details?.examples.map((example, i) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: a fixed list per concept; two passages can match
         <blockquote key={i}>
           …{example.before}
           <mark>{example.peak}</mark>
@@ -70,6 +71,7 @@ export function ConceptCard({ concept, regionName, frame, changeBlocked, onClose
           <h3>Words it pushes toward</h3>
           <p className="chips">
             {details.promotes.map((word, i) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: a fixed list per concept; two pieces can read alike
               <span key={i}>{word.trim() || "␣"}</span>
             ))}
           </p>

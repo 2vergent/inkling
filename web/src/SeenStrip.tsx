@@ -22,6 +22,7 @@ export function SeenStrip({ pieces }: { pieces: SeenPiece[] }) {
       </h3>
       <ol className="strip" ref={strip} tabIndex={0} aria-label="Everything the model can see">
         {pieces.map(({ role, text }, i) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: the strip only grows at the end, and pieces repeat
           <li key={i} className={role}>
             {visibleText(text)}
           </li>

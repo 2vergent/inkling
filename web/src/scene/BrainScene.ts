@@ -80,7 +80,8 @@ export class BrainScene {
     private readonly onOpen: (concept: ConceptRef) => void,
     private readonly onOpenRegion: (region: number) => void,
   ) {
-    catalogue.concepts.forEach((concept, dot) => this.placed.set(conceptKey(concept), { concept, dot }));
+    for (const [dot, concept] of catalogue.concepts.entries())
+      this.placed.set(conceptKey(concept), { concept, dot });
     this.scene.background = new THREE.Color("#0b0d14");
     container.append(this.renderer.domElement, this.labels.element);
     this.rig = new CameraRig(this.renderer.domElement, this.moves);
@@ -283,15 +284,18 @@ export class BrainScene {
     const roomy = this.container.clientWidth >= ROOM_FOR_ALL_LABELS;
     // An answer has dozens of concepts, so only its themes are named.
     const themes = this.overview && new Set(this.overview.themes.map((theme) => conceptKey(theme.concept)));
-    this.lit.forEach(({ concept, at }, i) => {
+    for (const [i, { concept, at }] of this.lit.entries()) {
       const id = conceptKey(concept);
       const named = themes ? themes.has(id) : roomy || depthStage(concept.layer) === deepest;
-      if (!reached.includes(concept) || !named) return this.labels.remove(id);
+      if (!reached.includes(concept) || !named) {
+        this.labels.remove(id);
+        continue;
+      }
       this.labels.set(id, concept.label, "lit-label", at.clone().add(new THREE.Vector3(0, 0.15, 0)), {
         priority: 10 + i,
         movable: true,
       });
-    });
+    }
     const word = this.frame.text.trim();
     if (wordLands && word) {
       this.labels.set(WORD_LABEL, word, `word-label ${this.frame.phase}`, CENTRE, {

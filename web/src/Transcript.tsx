@@ -57,6 +57,7 @@ export function Transcript({ runs, active, frame, stage, reached, leanedOn, show
               return (
                 <button
                   type="button"
+                  // biome-ignore lint/suspicious/noArrayIndexKey: f is the word's place in the answer, which never changes
                   key={f}
                   ref={isActive && frame === f ? current : undefined}
                   className={effect === undefined ? "word" : "word leaned-on"}
@@ -77,6 +78,7 @@ export function Transcript({ runs, active, frame, stage, reached, leanedOn, show
 
 function Cuts({ pieces }: { pieces: Piece[] }) {
   return pieces.map(({ text, id }, i) => (
+    // biome-ignore lint/suspicious/noArrayIndexKey: a word's pieces never change, and one can repeat
     <span key={i} className="cut">
       {visibleText(text)}
       <small>{id}</small>

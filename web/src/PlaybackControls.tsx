@@ -67,6 +67,7 @@ export function PlaybackControls({
       </button>
       <div className={frames.length > ROOM_FOR_GAPS ? "timeline dense" : "timeline"}>
         {frames.map((piece, i) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: one mark per word, which only ever joins the end
           <span key={i} className={`${piece.phase} ${i < frame ? "played" : i === frame ? "current" : ""}`} />
         ))}
         <input
